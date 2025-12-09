@@ -85,6 +85,22 @@ class VideoJobStatus(str, Enum):
     RESERVED = "reserved"
 
 
+class VideoStatus(str, Enum):
+    """Video status enumeration."""
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class VideoDownloadStatus(str, Enum):
+    """Video download status enumeration."""
+    REQUESTED = "requested"
+    DOWNLOADING = "downloading"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 class PaymentStatus(str, Enum):
     """Payment status enumeration."""
     PENDING = "pending"

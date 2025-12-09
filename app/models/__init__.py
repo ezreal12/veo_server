@@ -11,6 +11,8 @@ from .base import (
     VideoModel,
     VideoResolution,
     VideoJobStatus,
+    VideoStatus,
+    VideoDownloadStatus,
     PaymentStatus,
     CreditTransactionType,
     AuditAction,
@@ -20,6 +22,7 @@ from .base import (
 )
 from .user import User, UserCredentials
 from .credit import Credit, CreditTransaction
+from .video import Video, VideoJob, VideoDownload
 
 __all__ = [
     # Base classes
@@ -31,6 +34,8 @@ __all__ = [
     "VideoModel",
     "VideoResolution",
     "VideoJobStatus",
+    "VideoStatus",
+    "VideoDownloadStatus",
     "PaymentStatus",
     "CreditTransactionType",
     "AuditAction",
@@ -42,4 +47,7 @@ __all__ = [
     "UserCredentials",
     "Credit",
     "CreditTransaction",
+    "Video",
+    "VideoJob",
+    "VideoDownload",
 ]
