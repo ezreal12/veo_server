@@ -23,6 +23,7 @@ from .base import (
 from .user import User, UserCredentials
 from .credit import Credit, CreditTransaction
 from .video import Video, VideoJob, VideoDownload
+from .payment import Payment, PaymentTransaction, RefundRequest
 
 __all__ = [
     # Base classes
@@ -50,4 +51,7 @@ __all__ = [
     "Video",
     "VideoJob",
     "VideoDownload",
+    "Payment",
+    "PaymentTransaction",
+    "RefundRequest",
 ]
