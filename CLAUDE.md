@@ -1,9 +1,3 @@
-# Claude Code 프로젝트 개발 규칙
-- 사용자에게 답변을 제공할 때만 한국어로 답변합니다.
-- **서버 실행시 프론트엔드 서버에서 오류가 발생한다면 "improved-server-control.sh stop" 명령과 "start-dev.sh --auto" 명령을 순서대로 실행해주세요.**
-
----
-
 ## 필수 규칙: 모든 업무는 Claude Code Skills 기반 개발 필수
 
 ### 🔴 **강력한 강조 사항**
@@ -356,132 +350,6 @@ IBK_Project/
 - 하드코딩된 예외 처리 금지
 - 에러 메시지 정상 출력이 표준
 
-### 6. 프로젝트 실행 및 관리
-
-#### 🚀 개발 환경 시작
-
-**자동 시작 (권장)**
-```bash
-./start-dev.sh --auto
-# 또는
-./quick-start.sh
-```
-
-**수동 시작**
-```bash
-./start-dev.sh  # 프론트엔드 실행 방식 선택 가능
-```
-
-#### 📊 서비스 상태 확인
-
-```bash
-./improved-server-control.sh status
-# 출력: 모든 서비스 상태 및 접속 URL
-```
-
-#### 🛠️ 서비스 관리 명령어
-
-| 명령어 | 기능 | 용도 |
-|--------|------|------|
-| `start` | 모든 서비스 시작 | 서버 부팅 후 첫 시작 |
-| `stop` | 모든 서비스 중단 | 서버 종료 전 |
-| `restart` | 모든 서비스 재시작 | 문제 발생시 (가장 많이 사용) |
-| `clean` | 포트 충돌 정리 | 포트 오류시 |
-| `logs` | 백엔드 로그 실시간 조회 | 문제 원인 파악 |
-
-**사용법**
-```bash
-./improved-server-control.sh status     # 상태 확인
-./improved-server-control.sh restart    # 재시작 (99% 문제 해결)
-./improved-server-control.sh clean      # 포트 정리 후 재시작
-./improved-server-control.sh stop       # 전체 중지
-./improved-server-control.sh logs       # 로그 확인
-```
-
-#### 🌐 서비스 포트 정보
-
-| 서비스 | 포트 | 접속 URL | 설명 |
-|--------|------|---------|------|
-| **Nginx (리버스 프록시)** | **80** | **http://localhost** | **권장 - 프론트엔드 + API 라우팅** |
-| 프론트엔드 (로컬 npm dev) | 3000 | http://localhost:3000 | 개발 서버 (Nginx 뒤에서 실행) |
-| 사용자 서비스 | 18001 | http://localhost:18001/docs | Docker 컨테이너 |
-| 채팅 서비스 | 18002 | http://localhost:18002/docs | Docker 컨테이너 |
-| 연구 서비스 | 18003 | http://localhost:18003/docs | Docker 컨테이너 |
-| 콘텐츠 서비스 | 18004 | http://localhost:18004/docs | Docker 컨테이너 |
-| Redis | 16379 | 내부 통신용 | Docker 컨테이너 |
-
-#### 🚨 응급상황 대응 (3단계)
-
-**문제 발생시 아래 순서대로 실행:**
-
-```bash
-# 1단계: 포트 정리 (90% 문제 해결)
-./improved-server-control.sh clean
-
-# 2단계: 전체 재시작 (99% 문제 해결)
-./improved-server-control.sh restart
-
-# 3단계: 그래도 안 되면 로그 확인
-./improved-server-control.sh logs
-docker-compose logs -f <service-name>
-```
-
-#### 💡 개발 중 테스트 및 검증
-
-**백엔드 API 테스트**
-```bash
-# 서비스 상태 확인
-./improved-server-control.sh status
-
-# API 테스트 방법 1: Nginx 리버스 프록시 (권장 - 포트 80)
-curl http://localhost/api/v1/users            # 사용자 목록
-curl http://localhost/api/v1/chat/v2/sessions # 채팅 세션
-
-# API 테스트 방법 2: 직접 백엔드 서비스 (개발/디버깅용)
-curl http://localhost:18001/api/v1/users      # 사용자 서비스
-curl http://localhost:18002/api/v1/chat       # 채팅 서비스
-curl http://localhost:18003/api/v1/research   # 연구 서비스
-curl http://localhost:18004/api/v1/content    # 콘텐츠 서비스
-curl http://localhost:18001/health            # 헬스체크
-
-# 로그 확인
-docker-compose logs -f user-service
-docker-compose logs -f nginx
-```
-
-**프론트엔드 개발 (Hot Reload)**
-```bash
-cd frontend
-npm run dev
-# 코드 수정 후 자동으로 반영됨
-```
-
-**서비스 재시작**
-```bash
-# 특정 서비스만 재시작
-docker-compose restart user-service
-docker-compose restart chat-service
-
-# 전체 재시작
-./improved-server-control.sh restart
-```
-
-#### ⚠️ 주의사항
-
-- ❌ Docker 명령어 직접 사용 금지: `docker stop`, `docker rm` 등
-- ❌ 포트를 수동으로 죽이지 않기: `kill -9` 등
-- ❌ 여러 명령어를 동시에 실행하지 않기
-- ✅ 항상 `improved-server-control.sh` 스크립트만 사용
-- ✅ 명령어 완료 후 `status` 명령으로 상태 확인
-
-#### 📚 추가 정보
-
-- **상세 가이드**: `README.md` 참조
-- **초보 운영자 가이드**: README.md의 "🆘 초보 운영자를 위한 문제해결 가이드"
-- **API 문서**: 각 서비스의 `/docs` 엔드포인트 접속
-
----
-
 ## 🚀 Claude Code Skills 기반 개발 (병렬/서브 에이전트 중심)
 
 ### 📊 설치 현황
@@ -559,17 +427,6 @@ subagent-driven-development (단계별 순차)
 
 ---
 
-### 📚 상세 문서
-
-**전체 스킬 가이드**: `docs/CLAUDE_SKILLS_METHODOLOGY.md`
-- 27개 스킬 전체 분류
-- 스킬 의존성 및 워크플로우
-- 학습 경로 및 예시
-
-**설치 리포트**: `docs/reports/skills_installation/FINAL_INSTALLATION_REPORT.md`
-
----
-
 ## 🎯 **devtools-mcp-testing 스킬** (프론트엔드 필수)
 
 ### 📍 스킬 위치
@@ -611,11 +468,3 @@ subagent-driven-development (단계별 순차)
 6. Edge Cases Tested - 예외 상황 테스트
 7. Repeated 2-3 Times - 일관된 동작
 ```
-
-모두 통과해야 "작업 완료"
-
-### 🔗 참고 문서
-- **검증 보고서**: `DEVTOOLS_MCP_TESTING_SKILL_VERIFICATION_REPORT.md`
-- **스킬 실전 가이드**: `.claude/skills/devtools-mcp-testing/SKILL.md` 참조
-
----
