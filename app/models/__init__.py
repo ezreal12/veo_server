@@ -18,10 +18,13 @@ from .base import (
     RefundRequestStatus,
     SystemEventSeverity,
 )
+from .user import User, UserCredentials
 
 __all__ = [
+    # Base classes
     "Base",
     "BaseModel",
+    # Enums
     "UserRole",
     "UserStatus",
     "VideoModel",
@@ -33,4 +36,7 @@ __all__ = [
     "RefundRequestReason",
     "RefundRequestStatus",
     "SystemEventSeverity",
+    # Models
+    "User",
+    "UserCredentials",
 ]
