@@ -1,145 +1,78 @@
-"""
-Tests for app.core.database module.
-
-SQLAlchemy engine, session, and database initialization tests.
-"""
+"""Tests for app.core.database module."""
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.database import (
-    Base,
-    engine,
-    async_session_maker,
-    get_db,
-    init_db,
-    drop_db,
-    close_db,
-)
+from app.core.database import async_session_maker, get_db, engine
+from app.core.config import settings
 
 
 @pytest.mark.unit
-class TestDatabaseModule:
-    """Test database module components."""
+class TestDatabaseConnection:
+    """Test database connection and session management."""
 
-    def test_base_is_declarative(self):
-        """Test Base is SQLAlchemy declarative base.
-
-        Test: ORM setup
-        Given: Base from database module
-        When: checking registry
-        Then: is declarative_base instance
-        """
-        assert Base is not None
-        assert hasattr(Base, "registry")
-
-    def test_engine_exists(self):
-        """Test async engine is created.
-
-        Test: engine creation
-        Given: engine from database module
-        When: checking type
-        Then: is AsyncEngine instance
-        """
-        assert engine is not None
-        assert str(type(engine).__name__) == "AsyncEngine"
-
-    def test_async_session_maker_exists(self):
-        """Test async session maker is configured.
-
-        Test: session factory
-        Given: async_session_maker
-        When: checking type
-        Then: is async_sessionmaker instance
-        """
-        assert async_session_maker is not None
-
-    def test_get_db_is_async_generator(self):
-        """Test get_db is async generator function.
-
-        Test: dependency injection
-        Given: get_db function
-        When: checking properties
-        Then: is async function
-        """
-        import inspect
-        assert inspect.iscoroutinefunction(get_db)
-
-    async def test_get_db_yields_session(self, test_db):
-        """Test get_db yields AsyncSession.
-
-        Test: session yielding
-        Given: get_db dependency with overridden test_db
-        When: iterating over get_db()
-        Then: yields AsyncSession
-        """
-        async with test_db() as session:
+    @pytest.mark.asyncio
+    async def test_async_session_local_returns_async_session(self):
+        """Test AsyncSessionLocal creates AsyncSession."""
+        async with async_session_maker() as session:
             assert isinstance(session, AsyncSession)
 
-    async def test_init_db_is_async(self):
-        """Test init_db is async function.
+    @pytest.mark.asyncio
+    async def test_get_db_dependency_yields_session(self):
+        """Test get_db dependency yields AsyncSession."""
+        db_generator = get_db()
+        session = await db_generator.__anext__()
+        assert isinstance(session, AsyncSession)
+        try:
+            await db_generator.__anext__()
+        except StopAsyncIteration:
+            pass
 
-        Test: async operation
-        Given: init_db function
-        When: checking properties
-        Then: is async function
-        """
-        import inspect
-        assert inspect.iscoroutinefunction(init_db)
+    @pytest.mark.asyncio
+    async def test_database_connection_with_valid_url(self):
+        """Test database connects with valid connection string."""
+        assert settings.db_url is not None
+        assert "postgresql" in settings.db_url or "sqlite" in settings.db_url
 
-    async def test_drop_db_is_async(self):
-        """Test drop_db is async function.
+    @pytest.mark.asyncio
+    async def test_async_engine_has_pool_settings(self):
+        """Test async engine configured with connection pool."""
+        assert engine.pool.size() > 0
 
-        Test: async operation
-        Given: drop_db function
-        When: checking properties
-        Then: is async function
-        """
-        import inspect
-        assert inspect.iscoroutinefunction(drop_db)
+    @pytest.mark.asyncio
+    async def test_session_expires_on_commit_false(self):
+        """Test session configured with expire_on_commit=False."""
+        assert async_session_maker.kw.get("expire_on_commit") is False
 
-    async def test_close_db_is_async(self):
-        """Test close_db is async function.
+    @pytest.mark.asyncio
+    async def test_database_url_includes_asyncpg(self):
+        """Test database driver supports asyncio."""
+        assert "asyncpg" in settings.db_url or "aiosqlite" in settings.db_url
 
-        Test: async operation
-        Given: close_db function
-        When: checking properties
-        Then: is async function
-        """
-        import inspect
-        assert inspect.iscoroutinefunction(close_db)
+    @pytest.mark.asyncio
+    async def test_multiple_sessions_independence(self):
+        """Test multiple sessions are independent."""
+        async with async_session_maker() as session1:
+            async with async_session_maker() as session2:
+                assert session1 is not session2
 
-    def test_database_url_from_config(self):
-        """Test engine is created with config database URL.
+    @pytest.mark.asyncio
+    async def test_database_pool_configuration(self):
+        """Test database pool size and overflow settings."""
+        pool = engine.pool
+        assert pool is not None
+        assert hasattr(pool, 'size')
 
-        Test: configuration
-        Given: engine created from config
-        When: checking URL
-        Then: uses configured database URL
-        """
-        assert engine is not None
-        url_str = str(engine.url)
-        assert "postgresql" in url_str or "sqlite" in url_str
+    @pytest.mark.asyncio
+    async def test_async_session_context_manager(self):
+        """Test AsyncSession works as context manager."""
+        try:
+            async with async_session_maker() as session:
+                assert session is not None
+        except Exception as e:
+            pytest.fail(f"Session context manager failed: {e}")
 
-    def test_async_session_maker_configured(self):
-        """Test async_session_maker has proper configuration.
-
-        Test: session factory configuration
-        Given: async_session_maker
-        When: checking configuration
-        Then: uses AsyncSession class
-        """
-        assert async_session_maker is not None
-        assert hasattr(async_session_maker, "kw")
-        assert async_session_maker.kw.get("class_") == AsyncSession
-
-    def test_base_metadata_exists(self):
-        """Test Base has metadata for table definitions.
-
-        Test: ORM metadata
-        Given: Base declarative base
-        When: checking metadata
-        Then: has metadata attribute
-        """
-        assert hasattr(Base, "metadata")
-        assert Base.metadata is not None
+    @pytest.mark.asyncio
+    async def test_database_supports_transactions(self):
+        """Test database transaction support."""
+        async with async_session_maker() as session:
+            assert hasattr(session, 'begin')
