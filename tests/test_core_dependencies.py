@@ -53,7 +53,7 @@ class TestGetCurrentUser:
             user_id=str(test_admin.id),
             role=test_admin.role,
         )
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials=token)
+        credentials = {"scheme": "Bearer", "credentials": token}
 
         user = await get_current_user(credentials, test_db)
 
@@ -81,7 +81,7 @@ class TestGetCurrentUser:
         When: calling get_current_user()
         Then: raises HTTPException 401
         """
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials="")
+        credentials = {"scheme": "Bearer", "credentials": ""}
 
         with pytest.raises(HTTPException) as exc_info:
             await get_current_user(credentials, test_db)
@@ -96,7 +96,7 @@ class TestGetCurrentUser:
         When: calling get_current_user()
         Then: raises HTTPException 401
         """
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials="invalid.token.here")
+        credentials = {"scheme": "Bearer", "credentials": "invalid.token.here"}
 
         with pytest.raises(HTTPException) as exc_info:
             await get_current_user(credentials, test_db)
@@ -115,7 +115,7 @@ class TestGetCurrentUser:
             token = create_access_token(str(test_user.id))
 
         with frozen_time("2025-01-01 12:30:00"):  # 30 minutes later
-            credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials=token)
+            credentials = {"scheme": "Bearer", "credentials": token}
             with pytest.raises(HTTPException) as exc_info:
                 await get_current_user(credentials, test_db)
 
@@ -139,7 +139,7 @@ class TestGetCurrentAdmin:
             user_id=str(test_admin.id),
             role="admin",
         )
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials=token)
+        credentials = {"scheme": "Bearer", "credentials": token}
         current_user = await get_current_user(credentials, test_db)
 
         admin_user = await get_current_admin(current_user)
@@ -159,7 +159,7 @@ class TestGetCurrentAdmin:
             user_id=str(test_user.id),
             role="user",
         )
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials=token)
+        credentials = {"scheme": "Bearer", "credentials": token}
         current_user = await get_current_user(credentials, test_db)
 
         with pytest.raises(HTTPException) as exc_info:
@@ -182,7 +182,7 @@ class TestGetOptionalUser:
         Then: returns user data
         """
         token = create_access_token(str(test_user.id))
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials=token)
+        credentials = {"scheme": "Bearer", "credentials": token}
 
         user = await get_optional_user(credentials, test_db)
 
@@ -209,7 +209,7 @@ class TestGetOptionalUser:
         When: calling get_optional_user()
         Then: returns None (not error)
         """
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials="invalid")
+        credentials = {"scheme": "Bearer", "credentials": "invalid"}
 
         user = await get_optional_user(credentials, test_db)
 
@@ -223,7 +223,7 @@ class TestGetOptionalUser:
         When: calling get_optional_user()
         Then: returns None (not error)
         """
-        credentials = {"scheme": "Bearer", "credentials": scheme="Bearer", credentials="")
+        credentials = {"scheme": "Bearer", "credentials": ""}
 
         user = await get_optional_user(credentials, test_db)
 
