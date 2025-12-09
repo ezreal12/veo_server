@@ -19,6 +19,7 @@ from .base import (
     SystemEventSeverity,
 )
 from .user import User, UserCredentials
+from .credit import Credit, CreditTransaction
 
 __all__ = [
     # Base classes
@@ -39,4 +40,6 @@ __all__ = [
     # Models
     "User",
     "UserCredentials",
+    "Credit",
+    "CreditTransaction",
 ]
