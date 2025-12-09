@@ -1,0 +1,237 @@
+{
+  "module_name": "video_lifecycle_timeout",
+  "module_id": "VIDEO_LIFECYCLE_TIMEOUT",
+  "version": "0.1.0",
+  "level": "moderate",
+  "scope": {
+    "included": [
+      "Video file storage lifecycle (creation, retention, expiry, deletion)",
+      "External API timeout handling and polling mechanism",
+      "Credit reservation and confirmation (Two-Phase Commit)",
+      "Background cleanup tasks (Celery)",
+      "File storage abstraction (local vs S3)"
+    ],
+    "excluded": [
+      "Auth/authorization logic",
+      "Payment processing",
+      "Admin dashboard UI",
+      "Client-side implementation (reference only)"
+    ]
+  },
+  "depends": [
+    {
+      "module": "video_generation",
+      "contract": "docs/reports/design_phase/module-intent-architect_module_spec.md#video-generation-module"
+    },
+    {
+      "module": "credit_system",
+      "contract": "docs/reports/design_phase/module-intent-architect_module_spec.md#credit-module"
+    },
+    {
+      "module": "external_apis",
+      "contract": "docs/reports/contract_spec_author_implementation_guide.md#external-api-integration"
+    }
+  ],
+  "ask_history": [
+    {
+      "ask": "Design video file lifecycle strategy and external API timeout handling",
+      "summary": "Create comprehensive specifications for 2 missing items: (1) Video file storage, retention, expiry, and deletion policies; (2) External API timeout handling with polling, retry, and credit management"
+    }
+  ],
+  "decisions": [
+    "Storage: Local filesystem for MVP (Phase 1), AWS S3 for production (Phase 2+)",
+    "File retention: 30 days after creation; 7-day advance notification before expiry",
+    "Deletion: Automatic via Celery Beat Cron job (daily at midnight UTC)",
+    "Polling strategy: Async submission + background polling (not sync blocking)",
+    "Polling intervals: 1sec (0-1min), 5sec (1-5min), 10sec (5-10min)",
+    "Max polling timeout: 10 minutes (600 seconds, ~138 attempts total)",
+    "Credit management: Two-Phase Commit (reserve → confirm/release) to prevent loss",
+    "Error handling: Exponential backoff with jitter for API retries",
+    "File naming: {job_id}_{unix_timestamp}_{sequence}.mp4 (conflict-free)",
+    "Storage abstraction: StorageProvider interface (easy S3 migration)",
+    "Notification: Email + in-app notification 7 days before expiry",
+    "Cleanup: Dedicated 'cleanup' Celery queue with low concurrency"
+  ],
+  "architecture_highlights": {
+    "video_file_lifecycle": {
+      "storage_layers": [
+        "Local filesystem: /data/videos/{user_id}/{job_id}_{timestamp}.mp4",
+        "AWS S3: s3://veo-server/videos/{user_id}/{job_id}_{timestamp}.mp4",
+        "Presigned URLs: 1-hour expiry, time-limited download access"
+      ],
+      "timeline": {
+        "day_0": "Video created, stored, expires_at=now+30days",
+        "day_23": "Cron job: send 7-day expiry notification to user",
+        "day_30": "Cron job: mark as EXPIRED, schedule deletion",
+        "day_30_plus_1h": "Background task: delete file, record deleted_at"
+      },
+      "database_schema_additions": [
+        "video_url, file_size, video_duration",
+        "started_at, completed_at, expires_at, expiry_notified_at, deleted_at",
+        "error_message, error_code, retry_count, metadata (JSON)"
+      ]
+    },
+    "external_api_timeout": {
+      "polling_strategy": "Async submission + periodic background polling",
+      "polling_phases": [
+        "Phase 1 (0-1min): 1 second intervals (60 attempts)",
+        "Phase 2 (1-5min): 5 second intervals (48 attempts)",
+        "Phase 3 (5-10min): 10 second intervals (30 attempts)"
+      ],
+      "credit_protection": "Two-Phase Commit - reserve on submit, confirm on success, release on failure",
+      "retry_strategy": "Exponential backoff (2^n + random jitter, max 60 seconds)",
+      "api_response_times": {
+        "google_veo": "30-60 seconds typical",
+        "openai_sora": "60-120 seconds typical"
+      },
+      "state_machine": [
+        "PENDING → PROCESSING → COMPLETED/FAILED/TIMEOUT",
+        "COMPLETED + confirm → SUCCESS",
+        "FAILED/TIMEOUT + release → FAILED"
+      ]
+    },
+    "credit_management": {
+      "two_phase_commit": {
+        "phase_1": "Reserve: available_balance -= cost, reserved_balance += cost",
+        "phase_2_success": "Confirm: reserved_balance -= cost (deducted)",
+        "phase_2_failure": "Release: reserved_balance -= cost, available_balance += cost"
+      },
+      "prevents": "Credit loss from API failures, duplicate submissions, timeout scenarios",
+      "atomicity": "PostgreSQL SERIALIZABLE + SELECT...FOR UPDATE locks"
+    }
+  },
+  "implementation_priorities": [
+    {
+      "phase": "P0 (Immediate)",
+      "tasks": [
+        "Create CreditReservations table",
+        "Implement reserve_credits service",
+        "Implement release_credit service",
+        "Add indexes on expires_at, created_at"
+      ]
+    },
+    {
+      "phase": "P1 (Phase 4 Start)",
+      "tasks": [
+        "Implement StorageProvider abstraction",
+        "Implement LocalStorageProvider",
+        "Create notify_expiring_videos Celery task",
+        "Create cleanup_expired_videos Celery task",
+        "Update POST /videos/generate to use async polling"
+      ]
+    },
+    {
+      "phase": "P2 (Phase 4 Mid)",
+      "tasks": [
+        "Implement poll_video_status Celery task",
+        "Update GET /videos/{job_id} endpoint",
+        "Implement submit_video_generation service",
+        "Add error codes and handling"
+      ]
+    },
+    {
+      "phase": "P3 (Phase 4 End)",
+      "tasks": [
+        "Implement S3StorageProvider (for later migration)",
+        "Add comprehensive logging",
+        "Create monitoring dashboards",
+        "Write E2E tests"
+      ]
+    }
+  ],
+  "testing_strategy": {
+    "unit_tests": [
+      "reserve_credits with sufficient/insufficient balance",
+      "release_credit with various states",
+      "StorageProvider interface compliance",
+      "Polling interval calculations",
+      "Error code mappings"
+    ],
+    "integration_tests": [
+      "Full video generation flow (with mock API)",
+      "Credit reservation-confirmation cycle",
+      "Timeout handling and cleanup",
+      "File lifecycle (create → expire → delete)"
+    ],
+    "e2e_tests": [
+      "Real API submission (mock/sandbox)",
+      "Long-running polling (simulated delays)",
+      "Concurrent submissions (stress test)",
+      "Storage migration (local → S3)"
+    ]
+  },
+  "risks_and_mitigations": [
+    {
+      "risk": "Credit permanent loss if release_credit fails",
+      "severity": "CRITICAL",
+      "mitigation": "Idempotent transactions, audit logs, manual recovery procedure"
+    },
+    {
+      "risk": "API timeout misjudgment (still processing but marked failed)",
+      "severity": "HIGH",
+      "mitigation": "10-minute timeout is conservative; API docs confirm < 10min"
+    },
+    {
+      "risk": "Storage capacity exceeded before cleanup runs",
+      "severity": "MEDIUM",
+      "mitigation": "Monitoring alerts at 80% capacity; emergency cleanup script"
+    },
+    {
+      "risk": "Celery task crash during polling",
+      "severity": "MEDIUM",
+      "mitigation": "Automatic retry; manual status check via GET endpoint"
+    }
+  ],
+  "performance_targets": {
+    "api_response_times": {
+      "POST /videos/generate": "< 500ms (credit reserve + API submit)",
+      "GET /videos/{job_id}": "< 100ms (polling, DB only)",
+      "GET /videos/{job_id}/result": "< 200ms (Presigned URL generation)"
+    },
+    "database_performance": {
+      "polling_queries": "< 10ms (indexed on job_id, user_id)",
+      "cleanup_queries": "< 5s (batch operations on expires_at index)",
+      "credit_reserve": "atomic, < 50ms with lock"
+    },
+    "celery_queue_sizes": {
+      "video_polling": "max 10 concurrent (prevent thundering herd)",
+      "cleanup": "max 2 concurrent (non-critical)",
+      "notification": "max 5 concurrent (batch friendly)"
+    }
+  },
+  "monitoring_metrics": [
+    "video_generation_success_rate (target > 95%)",
+    "credit_mismatch_incidents (target = 0)",
+    "api_timeout_rate (target < 5%)",
+    "polling_retry_rate (target < 20%)",
+    "storage_usage_percent (alert > 80%)",
+    "cleanup_task_success_rate (target = 100%)",
+    "average_generation_time (by API model)"
+  ],
+  "documentation_artifacts": [
+    "module-intent-architect_enhancements.md (this document)",
+    "API client polling guide (JavaScript example included)",
+    "Database migration scripts (SQL)",
+    "Celery configuration templates",
+    "Monitoring dashboard definitions"
+  ],
+  "confidence": 0.92,
+  "assumptions": [
+    "PostgreSQL with SERIALIZABLE isolation available",
+    "Celery with Redis broker configured",
+    "AWS S3 available for Phase 2+ (not required for MVP)",
+    "External APIs (Google Veo, OpenAI Sora) respond within 10 minutes",
+    "30-day video retention acceptable for users (legal minimum)",
+    "Background tasks acceptable for production workload"
+  ],
+  "open_questions": [
+    "Should we implement video re-generation if expiry notification is ignored?",
+    "Video compression before S3 upload (cost optimization)?",
+    "Should we track video generation performance metrics per user/API?",
+    "Support for video download resumption (for large files)?"
+  ],
+  "created_at": "2025-12-07T00:00:00Z",
+  "updated_at": "2025-12-07T00:00:00Z",
+  "author": "module-intent-architect (Claude Haiku 4.5)",
+  "status": "COMPLETE - Ready for Phase 4 Implementation"
+}

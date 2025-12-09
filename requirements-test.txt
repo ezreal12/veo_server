@@ -1,0 +1,31 @@
+# Testing Dependencies for VEO Server
+# Run: pip install -r requirements-test.txt
+
+# Core Testing Framework
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+pytest-timeout==2.2.0
+pytest-xdist==3.5.0
+
+# Test Client & Fixtures
+httpx==0.25.2
+factory-boy==3.3.0
+
+# Database Testing
+sqlalchemy==2.0.23
+alembic==1.13.1
+
+# Mocking & Test Data
+freezegun==1.4.0
+faker==20.1.0
+
+# Code Quality
+coverage==7.3.2
+ruff==0.1.13
+mypy==1.7.1
+
+# Assertion & Reporting
+pytest-json-report==1.5.0
+pytest-html==4.1.1
