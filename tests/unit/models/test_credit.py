@@ -129,6 +129,38 @@ class TestCreditModel:
         expected_balance = credit.total_purchased - credit.total_spent + credit.total_refunded
         assert credit.current_balance == expected_balance
 
+    def test_credit_reserved_credits_field(self):
+        """Test Credit model has reserved_credits field."""
+        from app.models.credit import Credit
+
+        user_id = uuid4()
+        credit = Credit(user_id=user_id, reserved_credits=1000)
+
+        assert hasattr(credit, "reserved_credits")
+        assert credit.reserved_credits == 1000
+
+    def test_credit_reserved_credits_default(self):
+        """Test Credit model reserved_credits default value."""
+        from app.models.credit import Credit
+
+        user_id = uuid4()
+        credit = Credit(user_id=user_id)
+
+        # Default value is 0 (applied at DB level, so may be None until saved)
+        assert credit.reserved_credits is None or credit.reserved_credits == 0
+
+    def test_credit_biginteger_fields(self):
+        """Test Credit model uses BigInteger for numeric fields."""
+        from app.models.credit import Credit
+        from sqlalchemy import BigInteger
+
+        # Check column types
+        assert isinstance(Credit.total_purchased.type, BigInteger)
+        assert isinstance(Credit.total_spent.type, BigInteger)
+        assert isinstance(Credit.total_refunded.type, BigInteger)
+        assert isinstance(Credit.current_balance.type, BigInteger)
+        assert isinstance(Credit.reserved_credits.type, BigInteger)
+
 
 class TestCreditTransactionModel:
     """Tests for CreditTransaction model."""
@@ -139,6 +171,7 @@ class TestCreditTransactionModel:
 
         user_id = uuid4()
         reversed_by_id = uuid4()
+        completed_time = datetime.utcnow()
 
         transaction = CreditTransaction(
             user_id=user_id,
@@ -146,6 +179,9 @@ class TestCreditTransactionModel:
             amount=5000,
             reason="Payment for credit purchase",
             reference_id="payment_123",
+            reference_type="payment",
+            status="completed",
+            completed_at=completed_time,
             is_reversed=False,
             reversed_by_transaction_id=reversed_by_id
         )
@@ -155,6 +191,9 @@ class TestCreditTransactionModel:
         assert transaction.amount == 5000
         assert transaction.reason == "Payment for credit purchase"
         assert transaction.reference_id == "payment_123"
+        assert transaction.reference_type == "payment"
+        assert transaction.status == "completed"
+        assert transaction.completed_at == completed_time
         assert transaction.is_reversed is False
         assert transaction.reversed_by_transaction_id == reversed_by_id
 
@@ -166,14 +205,18 @@ class TestCreditTransactionModel:
         transaction = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
-            amount=100
+            amount=100,
+            status="pending"
         )
 
         assert transaction.user_id == user_id
         assert transaction.transaction_type == CreditTransactionType.DEDUCT
         assert transaction.amount == 100
+        assert transaction.status == "pending"
         assert transaction.reason is None
         assert transaction.reference_id is None
+        assert transaction.reference_type is None
+        assert transaction.completed_at is None
         assert transaction.is_reversed is None or transaction.is_reversed is False
         assert transaction.reversed_by_transaction_id is None
 
@@ -187,7 +230,8 @@ class TestCreditTransactionModel:
         tx_charge = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
-            amount=5000
+            amount=5000,
+            status="completed"
         )
         assert tx_charge.transaction_type == CreditTransactionType.CHARGE
 
@@ -195,7 +239,8 @@ class TestCreditTransactionModel:
         tx_deduct = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
-            amount=100
+            amount=100,
+            status="completed"
         )
         assert tx_deduct.transaction_type == CreditTransactionType.DEDUCT
 
@@ -203,7 +248,8 @@ class TestCreditTransactionModel:
         tx_refund = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.REFUND,
-            amount=200
+            amount=200,
+            status="completed"
         )
         assert tx_refund.transaction_type == CreditTransactionType.REFUND
 
@@ -211,7 +257,8 @@ class TestCreditTransactionModel:
         tx_bonus = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.BONUS,
-            amount=1000
+            amount=1000,
+            status="completed"
         )
         assert tx_bonus.transaction_type == CreditTransactionType.BONUS
 
@@ -219,7 +266,8 @@ class TestCreditTransactionModel:
         tx_admin = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.ADMIN_ADJUST,
-            amount=500
+            amount=500,
+            status="completed"
         )
         assert tx_admin.transaction_type == CreditTransactionType.ADMIN_ADJUST
 
@@ -227,7 +275,8 @@ class TestCreditTransactionModel:
         tx_reserve = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.RESERVE,
-            amount=300
+            amount=300,
+            status="pending"
         )
         assert tx_reserve.transaction_type == CreditTransactionType.RESERVE
 
@@ -235,7 +284,8 @@ class TestCreditTransactionModel:
         tx_confirm = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.CONFIRM,
-            amount=300
+            amount=300,
+            status="completed"
         )
         assert tx_confirm.transaction_type == CreditTransactionType.CONFIRM
 
@@ -243,7 +293,8 @@ class TestCreditTransactionModel:
         tx_release = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.RELEASE,
-            amount=300
+            amount=300,
+            status="completed"
         )
         assert tx_release.transaction_type == CreditTransactionType.RELEASE
 
@@ -255,7 +306,8 @@ class TestCreditTransactionModel:
         transaction = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
-            amount=100  # Always positive, direction is determined by transaction_type
+            amount=100,  # Always positive, direction is determined by transaction_type
+            status="completed"
         )
 
         assert transaction.amount == 100
@@ -269,7 +321,8 @@ class TestCreditTransactionModel:
         transaction = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
-            amount=1000
+            amount=1000,
+            status="completed"
         )
 
         # Default should be False (or None until DB save)
@@ -287,6 +340,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
             amount=500,
+            status="completed",
             is_reversed=False
         )
 
@@ -295,6 +349,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.REFUND,
             amount=500,
+            status="completed",
             is_reversed=False
         )
 
@@ -313,7 +368,8 @@ class TestCreditTransactionModel:
         transaction = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
-            amount=1000
+            amount=1000,
+            status="completed"
         )
 
         assert hasattr(transaction, "created_at")
@@ -327,7 +383,8 @@ class TestCreditTransactionModel:
         transaction = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
-            amount=1000
+            amount=1000,
+            status="completed"
         )
 
         assert isinstance(user_id, UUID)
@@ -343,7 +400,8 @@ class TestCreditTransactionModel:
         tx_no_ref = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.BONUS,
-            amount=100
+            amount=100,
+            status="completed"
         )
         assert tx_no_ref.reference_id is None
 
@@ -352,7 +410,8 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=5000,
-            reference_id="payment_456"
+            reference_id="payment_456",
+            status="completed"
         )
         assert tx_with_ref.reference_id == "payment_456"
 
@@ -366,7 +425,8 @@ class TestCreditTransactionModel:
         tx_no_reason = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
-            amount=50
+            amount=50,
+            status="completed"
         )
         assert tx_no_reason.reason is None
 
@@ -375,6 +435,133 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.ADMIN_ADJUST,
             amount=100,
-            reason="Customer service adjustment"
+            reason="Customer service adjustment",
+            status="completed"
         )
         assert tx_with_reason.reason == "Customer service adjustment"
+
+    def test_credit_transaction_status_field(self):
+        """Test CreditTransaction model has status field."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+        transaction = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.CHARGE,
+            amount=1000,
+            status="pending"
+        )
+
+        assert hasattr(transaction, "status")
+        assert transaction.status == "pending"
+
+    def test_credit_transaction_status_values(self):
+        """Test CreditTransaction status can have different values."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+
+        # Test different status values
+        statuses = ["pending", "completed", "failed", "canceled"]
+        for status_value in statuses:
+            tx = CreditTransaction(
+                user_id=user_id,
+                transaction_type=CreditTransactionType.CHARGE,
+                amount=1000,
+                status=status_value
+            )
+            assert tx.status == status_value
+
+    def test_credit_transaction_completed_at_field(self):
+        """Test CreditTransaction model has completed_at field."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+        completed_time = datetime.utcnow()
+        transaction = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.CHARGE,
+            amount=1000,
+            status="completed",
+            completed_at=completed_time
+        )
+
+        assert hasattr(transaction, "completed_at")
+        assert transaction.completed_at == completed_time
+
+    def test_credit_transaction_completed_at_optional(self):
+        """Test CreditTransaction completed_at is optional."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+
+        # Without completed_at (pending transaction)
+        tx_pending = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.RESERVE,
+            amount=500,
+            status="pending"
+        )
+        assert tx_pending.completed_at is None
+
+        # With completed_at (completed transaction)
+        completed_time = datetime.utcnow()
+        tx_completed = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.CHARGE,
+            amount=1000,
+            status="completed",
+            completed_at=completed_time
+        )
+        assert tx_completed.completed_at == completed_time
+
+    def test_credit_transaction_reference_type_field(self):
+        """Test CreditTransaction model has reference_type field."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+        transaction = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.CHARGE,
+            amount=1000,
+            status="completed",
+            reference_id="ref_123",
+            reference_type="payment"
+        )
+
+        assert hasattr(transaction, "reference_type")
+        assert transaction.reference_type == "payment"
+
+    def test_credit_transaction_reference_type_optional(self):
+        """Test CreditTransaction reference_type is optional."""
+        from app.models.credit import CreditTransaction
+
+        user_id = uuid4()
+
+        # Without reference_type
+        tx_no_type = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.BONUS,
+            amount=100,
+            status="completed"
+        )
+        assert tx_no_type.reference_type is None
+
+        # With reference_type
+        tx_with_type = CreditTransaction(
+            user_id=user_id,
+            transaction_type=CreditTransactionType.DEDUCT,
+            amount=500,
+            status="completed",
+            reference_id="video_123",
+            reference_type="video"
+        )
+        assert tx_with_type.reference_type == "video"
+
+    def test_credit_transaction_biginteger_amount(self):
+        """Test CreditTransaction model uses BigInteger for amount field."""
+        from app.models.credit import CreditTransaction
+        from sqlalchemy import BigInteger
+
+        # Check column type
+        assert isinstance(CreditTransaction.amount.type, BigInteger)
