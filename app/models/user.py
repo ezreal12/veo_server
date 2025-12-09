@@ -29,8 +29,8 @@ class User(BaseModel):
     __tablename__ = "users"
 
     # Identifiers
-    email = Column(String(254), unique=True, nullable=False, index=True)
-    username = Column(String(32), unique=True, nullable=False, index=True)
+    email = Column(String(254), unique=True, nullable=False)
+    username = Column(String(32), unique=True, nullable=False)
     password_hash = Column(String(128), nullable=False)
 
     # Profile
@@ -39,8 +39,8 @@ class User(BaseModel):
     avatar_url = Column(String(2048), nullable=True)
 
     # Status
-    role = Column(Enum(UserRole), default=UserRole.USER, nullable=False, index=True)
-    status = Column(Enum(UserStatus), default=UserStatus.ACTIVE, nullable=False, index=True)
+    role = Column(Enum(UserRole), default=UserRole.USER, nullable=False)
+    status = Column(Enum(UserStatus), default=UserStatus.ACTIVE, nullable=False)
     is_email_verified = Column(Boolean, default=False, nullable=False)
 
     # Credits (denormalized from Credit table for performance)
@@ -108,8 +108,3 @@ class UserCredentials(BaseModel):
 
     # Relationships
     user = relationship("User", foreign_keys=[user_id])
-
-    # Indexes
-    __table_args__ = (
-        Index("idx_user_credentials_user_id", "user_id"),
-    )
