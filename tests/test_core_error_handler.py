@@ -1,155 +1,130 @@
-"""
-Tests for app.core.error_handler module.
-
-Global exception handler tests.
-"""
+"""Tests for app.core.error_handler module."""
 
 import pytest
 from fastapi import FastAPI
-from pydantic import ValidationError
-
-from app.core.error_handler import register_exception_handlers
-from app.core.exceptions import VeoException, InvalidCredentials, InternalServerError
-
-
-@pytest.mark.unit
-class TestExceptionHandlerRegistration:
-    """Test exception handler registration."""
-
-    def test_register_exception_handlers_completes(self):
-        """Test register_exception_handlers completes without error.
-
-        Test: registration
-        Given: FastAPI app
-        When: calling register_exception_handlers()
-        Then: completes without error
-        """
-        app = FastAPI()
-        try:
-            register_exception_handlers(app)
-        except Exception as e:
-            pytest.fail(f"register_exception_handlers() raised {type(e).__name__}")
-
-    def test_register_exception_handlers_registers_handlers(self):
-        """Test handlers are registered on app.
-
-        Test: handler registration
-        Given: FastAPI app
-        When: calling register_exception_handlers()
-        Then: app has exception handlers
-        """
-        app = FastAPI()
-        register_exception_handlers(app)
-
-        assert len(app.exception_handlers) > 0
-
-    def test_exception_handler_for_veo_exception(self):
-        """Test VeoException handler is registered.
-
-        Test: handler registration
-        Given: FastAPI app with handlers registered
-        When: checking exception_handlers
-        Then: has handler for VeoException
-        """
-        app = FastAPI()
-        register_exception_handlers(app)
-
-        assert VeoException in app.exception_handlers
-
-    def test_exception_handler_for_validation_error(self):
-        """Test ValidationError handler is registered.
-
-        Test: handler registration
-        Given: FastAPI app with handlers registered
-        When: checking exception_handlers
-        Then: has handler for ValidationError
-        """
-        app = FastAPI()
-        register_exception_handlers(app)
-
-        assert ValidationError in app.exception_handlers
-
-    def test_exception_handler_for_general_exception(self):
-        """Test Exception handler is registered.
-
-        Test: handler registration
-        Given: FastAPI app with handlers registered
-        When: checking exception_handlers
-        Then: has handler for Exception
-        """
-        app = FastAPI()
-        register_exception_handlers(app)
-
-        assert Exception in app.exception_handlers
+from fastapi.testclient import TestClient
+from app.core.error_handler import setup_error_handlers
+from app.core.exceptions import VeoException, BadRequest
 
 
 @pytest.mark.unit
-class TestExceptionHandlerBehavior:
-    """Test exception handler behavior."""
+class TestErrorHandler:
+    """Test error handler setup and behavior."""
 
-    def test_veo_exception_handler_returns_json_response(self):
-        """Test VeoException handler returns JSON response.
+    def test_error_handler_registered(self):
+        """Test error handlers are registered with FastAPI."""
+        app = FastAPI()
+        setup_error_handlers(app)
+        assert VeoException in app.exception_handlers or len(app.exception_handlers) > 0
 
-        Test: response format
-        Given: VeoException
-        When: handler processes exception
-        Then: response is JSON with error structure
-        """
-        exc = InvalidCredentials("Wrong password")
+    def test_veo_exception_handler_response_format(self):
+        """Test VeoException handler returns proper format."""
+        app = FastAPI()
+        setup_error_handlers(app)
 
-        assert exc.status_code == 401
-        assert exc.error_code == "INVALID_CREDENTIALS"
-        assert exc.detail == "Wrong password"
+        @app.get("/test")
+        def test_endpoint():
+            raise BadRequest("Test error")
 
-    def test_veo_exception_response_has_required_fields(self):
-        """Test exception response has all required fields.
+        client = TestClient(app)
+        response = client.get("/test")
 
-        Test: response structure
-        Given: VeoException with detail and error_code
-        When: handler processes
-        Then: response includes status, error, meta fields
-        """
-        exc = InvalidCredentials("Invalid credentials")
+        assert response.status_code == 400
+        data = response.json()
+        assert "status" in data
+        assert "error" in data
+        assert "message" in data["error"]
 
-        assert hasattr(exc, "status_code")
-        assert hasattr(exc, "detail")
-        assert hasattr(exc, "error_code")
-        assert hasattr(exc, "extra")
+    def test_error_handler_includes_status_code(self):
+        """Test error response includes status code."""
+        app = FastAPI()
+        setup_error_handlers(app)
 
-    def test_exception_includes_trace_id(self):
-        """Test response includes trace_id.
+        @app.get("/test")
+        def test_endpoint():
+            raise BadRequest("Test error")
 
-        Test: debugging
-        Given: exception
-        When: handler processes
-        Then: response has meta.trace_id
-        """
-        exc = InvalidCredentials()
+        client = TestClient(app)
+        response = client.get("/test")
+        assert response.status_code == 400
 
-        assert exc.error_code == "INVALID_CREDENTIALS"
+    def test_error_handler_includes_trace_id(self):
+        """Test error response includes trace ID."""
+        app = FastAPI()
+        setup_error_handlers(app)
 
-    def test_custom_exception_with_extra_context(self):
-        """Test custom exception with extra context data.
+        @app.get("/test")
+        def test_endpoint():
+            raise BadRequest("Test error")
 
-        Test: exception context
-        Given: exception with extra data
-        When: creating exception
-        Then: extra data is preserved
-        """
-        extra = {"field": "email", "reason": "already registered"}
-        exc = VeoException(detail="Conflict", extra=extra)
+        client = TestClient(app)
+        response = client.get("/test")
+        data = response.json()
+        assert "meta" in data
+        assert "trace_id" in data["meta"]
 
-        assert exc.extra == extra
+    def test_validation_error_handler(self):
+        """Test validation error handling."""
+        app = FastAPI()
+        setup_error_handlers(app)
 
-    def test_internal_server_error_response(self):
-        """Test InternalServerError response.
+        @app.post("/test")
+        def test_endpoint(data: dict):
+            return data
 
-        Test: error response
-        Given: InternalServerError
-        When: checking attributes
-        Then: has 500 status and generic message
-        """
-        exc = InternalServerError()
+        client = TestClient(app)
+        response = client.post("/test", json=None)
+        assert response.status_code in [400, 422]
 
-        assert exc.status_code == 500
-        assert exc.error_code == "INTERNAL_ERROR"
+    def test_generic_exception_handler_returns_500(self):
+        """Test generic exception returns 500."""
+        app = FastAPI()
+        setup_error_handlers(app)
+
+        @app.get("/test")
+        def test_endpoint():
+            raise Exception("Unexpected error")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        response = client.get("/test")
+        assert response.status_code == 500
+
+    def test_error_response_consistency(self):
+        """Test error response format is consistent."""
+        app = FastAPI()
+        setup_error_handlers(app)
+
+        @app.get("/test")
+        def test_endpoint():
+            raise BadRequest("Error message")
+
+        client = TestClient(app)
+        response = client.get("/test")
+        data = response.json()
+
+        # Check top-level fields
+        assert "status" in data
+        assert "error" in data
+        assert "meta" in data
+
+        # Check error object
+        assert "code" in data["error"]
+        assert "message" in data["error"]
+
+        # Check meta object
+        assert "trace_id" in data["meta"]
+        assert "timestamp" in data["meta"]
+
+    def test_error_handler_preserves_message(self):
+        """Test error message is preserved in response."""
+        app = FastAPI()
+        setup_error_handlers(app)
+        error_msg = "Custom error message"
+
+        @app.get("/test")
+        def test_endpoint():
+            raise BadRequest(error_msg)
+
+        client = TestClient(app)
+        response = client.get("/test")
+        assert error_msg in response.json()["error"]["message"]

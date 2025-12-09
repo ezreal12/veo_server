@@ -108,3 +108,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 },
             },
         )
+
+
+# Alias for backward compatibility
+setup_error_handlers = register_exception_handlers
