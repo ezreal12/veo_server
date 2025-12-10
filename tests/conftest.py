@@ -74,11 +74,52 @@ async def test_db() -> AsyncGenerator:
         async with async_session() as session:
             yield session
 
-    # Patch the dependency
-    from app.main import app
-    app.dependency_overrides[get_db] = override_get_db
+    # Patch the dependency (if app.main exists)
+    try:
+        from app.main import app
+        app.dependency_overrides[get_db] = override_get_db
+    except ImportError:
+        pass  # app.main not yet created
 
     yield async_session
+
+    # Cleanup
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session() -> AsyncGenerator[AsyncSession, None]:
+    """Provide database session for tests."""
+    # Import here to avoid circular imports
+    from app.core.database import Base
+    from app.core.config import settings
+
+    # Create in-memory SQLite database
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        echo=False,
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+
+    # Create all tables
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    # Create session factory
+    from sqlalchemy.orm import sessionmaker
+    async_session = sessionmaker(
+        engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autoflush=False,
+    )
+
+    async with async_session() as session:
+        yield session
 
     # Cleanup
     async with engine.begin() as conn:
