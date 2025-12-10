@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from jose.exceptions import JWTError
 from app.core.exceptions import (
     AppException,
     UserNotFound,
@@ -13,6 +14,8 @@ from app.core.exceptions import (
     PaymentNotFound,
     VideoNotFound,
     InsufficientCredits,
+    DuplicateEmail,
+    InvalidCredentials,
 )
 
 def setup_error_handlers(app: FastAPI):
@@ -34,6 +37,24 @@ def setup_error_handlers(app: FastAPI):
             error_code="USER_ALREADY_EXISTS",
             message=str(exc.detail),
             details={"email": exc.extra.get("email", "")}
+        )
+
+    @app.exception_handler(DuplicateEmail)
+    async def duplicate_email_handler(request: Request, exc: DuplicateEmail):
+        return create_error_response(
+            status_code=409,
+            error_code="USER_ALREADY_EXISTS",
+            message=str(exc.detail),
+            details={"email": exc.extra.get("email", "")}
+        )
+
+    @app.exception_handler(InvalidCredentials)
+    async def invalid_credentials_handler(request: Request, exc: InvalidCredentials):
+        return create_error_response(
+            status_code=401,
+            error_code="INVALID_CREDENTIALS",
+            message=str(exc.detail),
+            details={}
         )
 
     @app.exception_handler(Unauthorized)
@@ -60,6 +81,15 @@ def setup_error_handlers(app: FastAPI):
             status_code=401,
             error_code="TOKEN_EXPIRED",
             message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(JWTError)
+    async def jwt_error_handler(request: Request, exc: JWTError):
+        return create_error_response(
+            status_code=401,
+            error_code="INVALID_TOKEN",
+            message="Invalid or malformed token",
             details={}
         )
 

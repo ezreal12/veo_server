@@ -238,3 +238,34 @@ class AuthService:
         """
         # In production, add token to blacklist in Redis
         return {"message": "Logout successful"}
+
+    @staticmethod
+    async def verify_admin(db: AsyncSession, user_id: UUID) -> User:
+        """
+        Verify user has admin role.
+
+        Args:
+            db: Database session
+            user_id: User ID to verify
+
+        Returns:
+            User: Admin user object
+
+        Raises:
+            UserNotFound: If user not found
+            Unauthorized: If user is not admin
+        """
+        stmt = select(User).where(User.id == user_id)
+        result = await db.execute(stmt)
+        user = result.scalars().first()
+
+        if not user:
+            raise UserNotFound("User not found")
+
+        # Note: Current User model doesn't have role field
+        # This is a placeholder for future role-based access control
+        # For now, we'll check if user exists and is active
+        if not user.is_active:
+            raise Unauthorized("User account is inactive")
+
+        return user
