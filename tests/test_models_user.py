@@ -114,8 +114,15 @@ async def test_user_profile_creation(test_db):
         assert profile.name == "John Doe"
         assert profile.phone == "01012345678"
         assert profile.company == "Acme Inc"
-        assert user.profile is not None
-        assert user.profile.name == "John Doe"
+
+        # Eager load the relationship
+        from sqlalchemy.orm import selectinload
+        stmt = select(User).where(User.id == user.id).options(selectinload(User.profile))
+        result = await session.execute(stmt)
+        loaded_user = result.scalar_one()
+
+        assert loaded_user.profile is not None
+        assert loaded_user.profile.name == "John Doe"
 
 
 @pytest.mark.asyncio
@@ -140,7 +147,8 @@ async def test_user_profile_relationship(test_db):
 
     # 새 세션에서 조회
     async with test_db() as session:
-        stmt = select(User).where(User.id == user_id)
+        from sqlalchemy.orm import selectinload
+        stmt = select(User).where(User.id == user_id).options(selectinload(User.profile))
         result = await session.execute(stmt)
         loaded_user = result.scalar_one()
 
@@ -296,7 +304,8 @@ async def test_user_multiple_roles(test_db):
 
     # 새 세션에서 조회
     async with test_db() as session:
-        stmt = select(User).where(User.id == user_id)
+        from sqlalchemy.orm import selectinload
+        stmt = select(User).where(User.id == user_id).options(selectinload(User.roles).selectinload(UserRole.role))
         result = await session.execute(stmt)
         loaded_user = result.scalar_one()
 
@@ -386,7 +395,8 @@ async def test_audit_log_user_relationship(test_db):
 
     # 새 세션에서 조회
     async with test_db() as session:
-        stmt = select(User).where(User.id == user_id)
+        from sqlalchemy.orm import selectinload
+        stmt = select(User).where(User.id == user_id).options(selectinload(User.audit_logs))
         result = await session.execute(stmt)
         loaded_user = result.scalar_one()
 
