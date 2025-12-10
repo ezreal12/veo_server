@@ -33,7 +33,7 @@ def setup_error_handlers(app: FastAPI):
             status_code=409,
             error_code="USER_ALREADY_EXISTS",
             message=str(exc.detail),
-            details={"email": exc.detail.get("email", "")}
+            details={"email": exc.extra.get("email", "")}
         )
 
     @app.exception_handler(Unauthorized)
@@ -69,7 +69,7 @@ def setup_error_handlers(app: FastAPI):
             status_code=409,
             error_code="INSUFFICIENT_CREDITS",
             message=str(exc.detail),
-            details={"available": exc.detail.get("available", 0)}
+            details={"available": exc.extra.get("available", 0)}
         )
 
     @app.exception_handler(PaymentNotFound)
@@ -78,7 +78,7 @@ def setup_error_handlers(app: FastAPI):
             status_code=404,
             error_code="PAYMENT_NOT_FOUND",
             message=str(exc.detail),
-            details={"payment_id": exc.detail.get("payment_id", "")}
+            details={"payment_id": exc.extra.get("payment_id", "")}
         )
 
     @app.exception_handler(VideoNotFound)
@@ -87,7 +87,7 @@ def setup_error_handlers(app: FastAPI):
             status_code=404,
             error_code="VIDEO_NOT_FOUND",
             message=str(exc.detail),
-            details={"video_id": exc.detail.get("video_id", "")}
+            details={"video_id": exc.extra.get("video_id", "")}
         )
 
 def create_error_response(status_code: int, error_code: str, message: str, details: dict):
