@@ -272,3 +272,9 @@ class AdminActionError(VeoException):
     status_code = 400
     detail = "Admin action failed"
     error_code = "ADMIN_ACTION_ERROR"
+
+
+# Aliases for compatibility with Phase 10 plan
+AppException = VeoException
+UserAlreadyExists = DuplicateEmail
+InsufficientCredits = InsufficientCredit
