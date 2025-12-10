@@ -5,5 +5,7 @@ VEO Server - Services Module
 """
 
 from app.services.auth import AuthService
+from app.services.admin import AdminService
+from app.services.payment import PaymentService
 
-__all__ = ["AuthService"]
+__all__ = ["AuthService", "AdminService", "PaymentService"]
