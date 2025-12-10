@@ -166,3 +166,5 @@ async def verify_user_owns_resource(
         )
 
     return True
+
+
