@@ -24,6 +24,7 @@ from .user import User, UserCredentials
 from .credit import Credit, CreditTransaction
 from .video import Video, VideoJob, VideoDownload
 from .payment import Payment, PaymentTransaction, RefundRequest
+from .logging import AuditLog, SystemEvent
 
 __all__ = [
     # Base classes
@@ -54,4 +55,6 @@ __all__ = [
     "Payment",
     "PaymentTransaction",
     "RefundRequest",
+    "AuditLog",
+    "SystemEvent",
 ]
