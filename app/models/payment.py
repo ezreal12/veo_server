@@ -8,10 +8,10 @@ This module provides:
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, String, BigInteger, DateTime, ForeignKey, Index, Enum, Numeric
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
 from app.models.base import (
     BaseModel,
+    GUID,
     PaymentStatus,
     RefundRequestReason,
     RefundRequestStatus
@@ -41,7 +41,7 @@ class Payment(BaseModel):
     __tablename__ = "payments"
 
     # 사용자 관계
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # 결제 정보
     amount_usd = Column(Numeric(10, 2), nullable=False)  # 결제 금액 (USD)
@@ -93,7 +93,7 @@ class PaymentTransaction(BaseModel):
     __tablename__ = "payment_transactions"
 
     # FK: Payment
-    payment_id = Column(PG_UUID(as_uuid=True), ForeignKey("payments.id"), nullable=False)
+    payment_id = Column(GUID, ForeignKey("payments.id"), nullable=False)
 
     # Stripe 정보
     stripe_transaction_id = Column(String(128), unique=True, nullable=False)  # Stripe 트랜잭션 ID
@@ -146,10 +146,10 @@ class RefundRequest(BaseModel):
     __tablename__ = "refund_requests"
 
     # FK: Payment
-    payment_id = Column(PG_UUID(as_uuid=True), ForeignKey("payments.id"), nullable=False)
+    payment_id = Column(GUID, ForeignKey("payments.id"), nullable=False)
 
     # FK: User (요청한 사용자)
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # 환급 정보
     requested_amount_usd = Column(Numeric(10, 2), nullable=False)
@@ -161,7 +161,7 @@ class RefundRequest(BaseModel):
     approved_amount_usd = Column(Numeric(10, 2), nullable=True)
 
     # 처리자 정보
-    reviewed_by_admin_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    reviewed_by_admin_id = Column(GUID, ForeignKey("users.id"), nullable=True)
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
     review_notes = Column(String(1024), nullable=True)
 

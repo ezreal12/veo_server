@@ -8,10 +8,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel, CreditTransactionType
+from app.models.base import BaseModel, CreditTransactionType, GUID
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -26,7 +25,7 @@ class Credit(BaseModel):
     __tablename__ = "credits"
 
     # Foreign Key: User relationship
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, unique=True)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False, unique=True)
 
     # Credit balance fields
     total_purchased = Column(BigInteger, default=0, nullable=False)  # Total credits purchased
@@ -66,10 +65,10 @@ class CreditTransaction(BaseModel):
     __tablename__ = "credit_transactions"
 
     # Foreign Key: User
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # Foreign Key: Credit (will be activated later)
-    # credit_id = Column(PG_UUID(as_uuid=True), ForeignKey("credits.id"), nullable=False)
+    # credit_id = Column(GUID, ForeignKey("credits.id"), nullable=False)
 
     # Transaction type
     transaction_type = Column(Enum(CreditTransactionType), nullable=False)
@@ -89,7 +88,7 @@ class CreditTransaction(BaseModel):
     # Reversal information
     is_reversed = Column(Boolean, default=False, nullable=False)  # Whether transaction is reversed
     reversed_by_transaction_id = Column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("credit_transactions.id"),
         nullable=True
     )  # Transaction ID that reversed this transaction

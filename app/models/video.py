@@ -10,11 +10,11 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
 
 from app.models.base import (
     BaseModel,
+    GUID,
     VideoModel,
     VideoResolution,
     VideoStatus,
@@ -35,7 +35,7 @@ class Video(BaseModel):
     __tablename__ = "videos"
 
     # User relationship
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # Video information
     title = Column(String(255), nullable=False)
@@ -86,7 +86,7 @@ class VideoJob(BaseModel):
     __tablename__ = "video_jobs"
 
     # FK: Video
-    video_id = Column(PG_UUID(as_uuid=True), ForeignKey("videos.id"), nullable=False)
+    video_id = Column(GUID, ForeignKey("videos.id"), nullable=False)
 
     # External API information
     veo_api_request_id = Column(String(128), unique=True, nullable=False)
@@ -126,8 +126,8 @@ class VideoDownload(BaseModel):
     __tablename__ = "video_downloads"
 
     # FK: Video, User
-    video_id = Column(PG_UUID(as_uuid=True), ForeignKey("videos.id"), nullable=False)
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    video_id = Column(GUID, ForeignKey("videos.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # Download information
     download_url = Column(String(2048), nullable=False)

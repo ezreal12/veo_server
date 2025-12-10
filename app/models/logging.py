@@ -8,9 +8,8 @@ This module provides:
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
-from app.models.base import AuditAction, BaseModel, SystemEventSeverity
+from app.models.base import GUID, AuditAction, BaseModel, SystemEventSeverity
 
 if TYPE_CHECKING:
     # Placeholder for future relationships
@@ -39,7 +38,7 @@ class AuditLog(BaseModel):
     __tablename__ = "audit_logs"
 
     # User relationship
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False)
 
     # Action information
     action = Column(Enum(AuditAction), nullable=False)
@@ -167,7 +166,7 @@ class RateLimitLog(BaseModel):
     __tablename__ = "rate_limit_logs"
 
     # Client information
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=True)
     ip_address = Column(String(45), nullable=False)
 
     # Request information

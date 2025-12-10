@@ -43,7 +43,7 @@ async def test_db() -> AsyncGenerator:
     Tables created/dropped per test.
     """
     # Import here to avoid circular imports
-    from app.core.database import Base
+    from app.models.base import Base
     from app.core.config import settings
 
     # Create in-memory SQLite database
@@ -67,16 +67,8 @@ async def test_db() -> AsyncGenerator:
         autoflush=False,
     )
 
-    # Override dependency
-    from app.core.database import get_db
-
-    async def override_get_db():
-        async with async_session() as session:
-            yield session
-
-    # Patch the dependency
-    from app.main import app
-    app.dependency_overrides[get_db] = override_get_db
+    # No need to override dependency for unit tests
+    # Only integration/API tests need app.main import
 
     yield async_session
 
@@ -85,6 +77,51 @@ async def test_db() -> AsyncGenerator:
         await conn.run_sync(Base.metadata.drop_all)
 
     await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db(test_db) -> AsyncGenerator:
+    """Provide database session for tests."""
+    async with test_db() as session:
+        yield session
+        await session.rollback()
+
+
+@pytest_asyncio.fixture
+async def user(db: AsyncSession):
+    """Create a test user with credentials."""
+    from app.models import User, Credit
+    from app.core.security import hash_password
+
+    # Create user
+    user = User(
+        email=f"testuser_{uuid4()}@example.com",
+        username=f"testuser_{uuid4()}",
+        password_hash=hash_password("SecurePass123!"),
+        first_name="Test",
+        last_name="User",
+        role="user",
+        is_email_verified=False,
+        current_credits=0
+    )
+    db.add(user)
+    await db.flush()
+
+    # Create credit
+    credit = Credit(
+        user_id=user.id,
+        current_balance=0,
+        total_purchased=0,
+        total_spent=0,
+        total_refunded=0,
+        reserved_credits=0
+    )
+    db.add(credit)
+
+    await db.commit()
+    await db.refresh(user)
+
+    return user
 
 
 @pytest_asyncio.fixture

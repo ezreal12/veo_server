@@ -9,12 +9,43 @@ from datetime import datetime
 from enum import Enum
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, DateTime, func
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import Column, DateTime, func, TypeDecorator, CHAR
+# UUID imported from base.GUID
 from sqlalchemy.orm import declarative_base
 
 # SQLAlchemy declarative base
 Base = declarative_base()
+
+
+class GUID(TypeDecorator):
+    """Platform-independent GUID type.
+
+    Uses PostgreSQL's UUID type, otherwise uses CHAR(36) for SQLite compatibility.
+    """
+    impl = CHAR
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == 'postgresql':
+            return dialect.type_descriptor(GUID)
+        else:
+            return dialect.type_descriptor(CHAR(36))
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return value
+        elif dialect.name == 'postgresql':
+            return str(value) if not isinstance(value, UUID) else value
+        else:
+            return str(value) if not isinstance(value, str) else value
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return value
+        else:
+            if not isinstance(value, UUID):
+                value = UUID(value)
+            return value
 
 
 class BaseModel(Base):
@@ -27,7 +58,7 @@ class BaseModel(Base):
     """
     __abstract__ = True
 
-    id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(GUID, primary_key=True, default=uuid4)
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -88,9 +119,11 @@ class VideoJobStatus(str, Enum):
 class VideoStatus(str, Enum):
     """Video status enumeration."""
     PENDING = "pending"
+    QUEUED = "queued"
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class VideoDownloadStatus(str, Enum):

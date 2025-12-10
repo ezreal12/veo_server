@@ -8,10 +8,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
 
-from app.models.base import BaseModel, UserRole, UserStatus
+from app.models.base import BaseModel, UserRole, UserStatus, GUID
 
 if TYPE_CHECKING:
     from app.models.credit import Credit, CreditTransaction
@@ -96,7 +95,7 @@ class UserCredentials(BaseModel):
     """
     __tablename__ = "user_credentials"
 
-    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, unique=True)
+    user_id = Column(GUID, ForeignKey("users.id"), nullable=False, unique=True)
 
     # Login attempts
     failed_login_attempts = Column(Integer, default=0, nullable=False)

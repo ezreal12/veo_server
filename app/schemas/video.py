@@ -4,13 +4,14 @@ This module provides:
 - VideoCreateRequest: Video creation request
 - VideoResponse: Basic video information response
 - VideoListResponse: Simplified list response
+- VideosListResponse: Paginated list response
 - VideoJobResponse: Video job tracking response
 - VideoDownloadResponse: Download tracking response
 - VideoFilterRequest: Filter/search request
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -101,6 +102,40 @@ class VideoListResponse(BaseModel):
                 "status": "completed",
                 "created_at": "2025-12-10T10:00:00Z",
                 "download_count": 5
+            }
+        }
+
+
+class VideosListResponse(BaseModel):
+    """Paginated video list response schema.
+
+    Returns video list with pagination metadata.
+    """
+    videos: List[VideoResponse] = Field(default_factory=list, description="List of videos")
+    total: int = Field(..., ge=0, description="Total number of videos")
+    page: int = Field(..., gt=0, description="Current page number")
+    page_size: int = Field(..., gt=0, description="Page size")
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "videos": [
+                    {
+                        "id": "550e8400-e29b-41d4-a716-446655440000",
+                        "user_id": "660e8400-e29b-41d4-a716-446655440001",
+                        "title": "Beautiful Sunset",
+                        "prompt": "A beautiful sunset over the ocean",
+                        "model": "veo-2",
+                        "resolution": "720p",
+                        "status": "completed",
+                        "s3_key": "videos/550e8400.mp4",
+                        "credit_cost": 1000,
+                        "created_at": "2025-12-10T10:00:00Z"
+                    }
+                ],
+                "total": 10,
+                "page": 1,
+                "page_size": 10
             }
         }
 
