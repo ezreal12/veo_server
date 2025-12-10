@@ -47,7 +47,7 @@ class PaymentCreate(BaseSchema):
 class PaymentRead(UUIDTimestampedSchema):
     """Schema for payment read response"""
     user_id: UUID
-    payment_method_id: UUID
+    payment_method_id: Optional[UUID] = None
     amount: Decimal
     currency: str
     status: Literal["PENDING", "COMPLETED", "FAILED", "REFUNDED"]

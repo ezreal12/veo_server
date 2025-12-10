@@ -95,6 +95,13 @@ class NotFound(VeoException):
     error_code = "NOT_FOUND"
 
 
+class ResourceNotFoundException(VeoException):
+    """404 - Resource not found (generic)"""
+    status_code = 404
+    detail = "Resource not found"
+    error_code = "RESOURCE_NOT_FOUND"
+
+
 class UserNotFound(VeoException):
     """404 - User not found"""
     status_code = 404
