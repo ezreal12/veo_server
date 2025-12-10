@@ -1,8 +1,9 @@
-"""Unit tests for AuditLog and SystemEvent models.
+"""Unit tests for AuditLog, SystemEvent, and RateLimitLog models.
 
 This module tests:
 - AuditLog model (user action auditing)
 - SystemEvent model (system event monitoring)
+- RateLimitLog model (API rate limiting tracking)
 """
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -11,7 +12,7 @@ import pytest
 from sqlalchemy import inspect
 
 from app.models.base import AuditAction, SystemEventSeverity
-from app.models.logging import AuditLog, SystemEvent
+from app.models.logging import AuditLog, RateLimitLog, SystemEvent
 
 
 class TestAuditLogModel:
@@ -454,3 +455,120 @@ class TestSystemEventModel:
         assert event.acknowledged_at == ack_time
         assert event.resolved_at == resolve_time
         assert event.resolved_at > event.acknowledged_at
+
+
+
+class TestRateLimitLogModel:
+    """Test cases for RateLimitLog model."""
+
+    def test_rate_limit_log_creation_with_all_fields(self):
+        """Test RateLimitLog creation with all fields populated."""
+        user_id = uuid4()
+        log = RateLimitLog(
+            user_id=user_id,
+            ip_address="192.168.1.100",
+            endpoint="/api/v1/videos/generate",
+            method="POST",
+            limit=100,
+            window_seconds=3600,
+            current_count=95,
+            limited=False,
+            retry_after_seconds=None
+        )
+
+        assert log.user_id == user_id
+        assert log.ip_address == "192.168.1.100"
+        assert log.endpoint == "/api/v1/videos/generate"
+        assert log.method == "POST"
+        assert log.limit == 100
+        assert log.window_seconds == 3600
+        assert log.current_count == 95
+        assert log.limited is False
+        assert log.retry_after_seconds is None
+
+    def test_rate_limit_log_creation_with_minimal_fields(self):
+        """Test RateLimitLog creation with only required fields."""
+        log = RateLimitLog(
+            ip_address="203.0.113.42",
+            endpoint="/api/v1/videos/list",
+            method="GET",
+            limit=60,
+            window_seconds=60,
+            current_count=1
+        )
+
+        assert log.user_id is None  # nullable
+        assert log.ip_address == "203.0.113.42"
+        assert log.endpoint == "/api/v1/videos/list"
+        assert log.method == "GET"
+        assert log.limit == 60
+        assert log.window_seconds == 60
+        assert log.current_count == 1
+        assert log.limited is False  # default
+        assert log.retry_after_seconds is None
+
+    def test_rate_limit_log_limited_default_false(self):
+        """Test that limited defaults to False."""
+        log = RateLimitLog(
+            ip_address="198.51.100.1",
+            endpoint="/api/v1/users/me",
+            method="GET",
+            limit=100,
+            window_seconds=3600,
+            current_count=10
+        )
+
+        assert log.limited is False
+
+    def test_rate_limit_log_user_id_optional(self):
+        """Test that user_id is optional (for unauthenticated requests)."""
+        # Unauthenticated request
+        log_unauth = RateLimitLog(
+            ip_address="192.0.2.1",
+            endpoint="/api/v1/auth/login",
+            method="POST",
+            limit=10,
+            window_seconds=600,
+            current_count=3
+        )
+        assert log_unauth.user_id is None
+
+        # Authenticated request
+        user_id = uuid4()
+        log_auth = RateLimitLog(
+            user_id=user_id,
+            ip_address="192.0.2.1",
+            endpoint="/api/v1/videos/generate",
+            method="POST",
+            limit=10,
+            window_seconds=600,
+            current_count=3
+        )
+        assert log_auth.user_id == user_id
+
+    def test_rate_limit_log_has_timestamps(self):
+        """Test that RateLimitLog has created_at and updated_at from BaseModel."""
+        log = RateLimitLog(
+            ip_address="203.0.113.50",
+            endpoint="/api/v1/credits/balance",
+            method="GET",
+            limit=100,
+            window_seconds=60,
+            current_count=5
+        )
+
+        # Check that timestamp columns exist
+        mapper = inspect(RateLimitLog)
+        column_names = [col.name for col in mapper.columns]
+
+        assert "created_at" in column_names
+        assert "updated_at" in column_names
+
+    def test_rate_limit_log_ip_address_required(self):
+        """Test that ip_address is required (cannot be None)."""
+        # This test validates the schema, not runtime behavior
+        # We test by checking the column definition
+        mapper = inspect(RateLimitLog)
+        ip_address_col = mapper.columns['ip_address']
+        
+        assert ip_address_col.nullable is False

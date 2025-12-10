@@ -1,12 +1,13 @@
-"""AuditLog and SystemEvent models for VEO Server.
+"""AuditLog, SystemEvent, and RateLimitLog models for VEO Server.
 
 This module provides:
 - AuditLog: User action auditing and tracking
 - SystemEvent: System-level event monitoring
+- RateLimitLog: API request rate limiting tracking
 """
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
 from app.models.base import AuditAction, BaseModel, SystemEventSeverity
@@ -142,4 +143,59 @@ class SystemEvent(BaseModel):
         Index("idx_system_events_severity", "severity"),
         Index("idx_system_events_created_at", "created_at"),
         Index("idx_system_events_status", "acknowledged"),
+    )
+
+
+
+class RateLimitLog(BaseModel):
+    """Rate limit log model for tracking API request throttling.
+
+    Records rate limit events for analysis, monitoring, and abuse detection.
+    Tracks both allowed and blocked requests based on rate limiting rules.
+
+    Attributes:
+        user_id: UUID of the authenticated user (nullable for unauthenticated requests)
+        ip_address: Client IP address (IPv4 or IPv6)
+        endpoint: API endpoint path (e.g., "/api/v1/videos/generate")
+        method: HTTP method (GET, POST, PUT, DELETE, etc.)
+        limit: Rate limit threshold (e.g., 100 requests)
+        window_seconds: Time window in seconds for rate limit
+        current_count: Current request count within the window
+        limited: Whether the request was rate limited (rejected)
+        retry_after_seconds: Seconds until client can retry (for 429 responses)
+    """
+    __tablename__ = "rate_limit_logs"
+
+    # Client information
+    user_id = Column(PG_UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    ip_address = Column(String(45), nullable=False)
+
+    # Request information
+    endpoint = Column(String(255), nullable=False)
+    method = Column(String(10), nullable=False)
+
+    # Rate limit information
+    limit = Column(Integer, nullable=False)
+    window_seconds = Column(Integer, nullable=False)
+    current_count = Column(Integer, nullable=False)
+
+    # Status
+    limited = Column(Boolean, default=False, nullable=False)
+    retry_after_seconds = Column(Integer, nullable=True)
+
+    # Relationships (TYPE_CHECKING)
+    # user = relationship("User", foreign_keys=[user_id])
+
+
+    def __init__(self, **kwargs):
+        """Initialize RateLimitLog with defaults."""
+        if 'limited' not in kwargs:
+            kwargs['limited'] = False
+        super().__init__(**kwargs)
+
+    __table_args__ = (
+        Index("idx_rate_limit_logs_user_id", "user_id"),
+        Index("idx_rate_limit_logs_ip_address", "ip_address"),
+        Index("idx_rate_limit_logs_endpoint", "endpoint"),
+        Index("idx_rate_limit_logs_created_at", "created_at"),
     )
