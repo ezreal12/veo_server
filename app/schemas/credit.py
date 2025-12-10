@@ -4,11 +4,12 @@ VEO Server - Credit Schemas
 Credit balance and transaction validation schemas.
 """
 
-from pydantic import Field
+from pydantic import Field, field_serializer
 from typing import Optional, Literal
 from uuid import UUID
 from datetime import datetime
 from .base import UUIDTimestampedSchema, BaseSchema
+from app.models.credit import TransactionType
 
 
 class CreditRead(UUIDTimestampedSchema):
@@ -54,3 +55,10 @@ class CreditTransactionRead(UUIDTimestampedSchema):
     type: Literal["PURCHASE", "USAGE", "REFUND"]
     reference_id: Optional[str]
     timestamp: datetime
+
+    @field_serializer('type')
+    def serialize_type(self, value):
+        """Serialize TransactionType enum to string"""
+        if isinstance(value, TransactionType):
+            return value.value
+        return value
