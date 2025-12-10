@@ -71,7 +71,7 @@ class VideoRead(UUIDTimestampedSchema):
     duration: int
     resolution: str
     model: str
-    status: Literal["DRAFT", "QUEUED", "PROCESSING", "COMPLETED", "FAILED"]
+    status: Literal["draft", "queued", "processing", "completed", "failed"]
     video_metadata: Optional[Dict[str, Any]] = None
 
 
@@ -83,7 +83,7 @@ class VideoUpdate(BaseSchema):
     """
     title: Optional[str] = Field(None, max_length=200)
     prompt: Optional[str] = Field(None, max_length=2000)
-    status: Optional[Literal["DRAFT", "QUEUED", "PROCESSING", "COMPLETED", "FAILED"]] = None
+    status: Optional[Literal["draft", "queued", "processing", "completed", "failed"]] = None
 
 
 class VideoGenerationRead(UUIDTimestampedSchema):
@@ -92,7 +92,7 @@ class VideoGenerationRead(UUIDTimestampedSchema):
     Used in GET /video-generations/{id} responses.
     """
     video_id: UUID
-    status: Literal["PENDING", "PROCESSING", "SUCCESS", "FAILED"]
+    status: Literal["pending", "processing", "success", "failed"]
     generation_metadata: Optional[Dict[str, Any]] = None
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
@@ -105,6 +105,6 @@ class VideoRenderingRead(UUIDTimestampedSchema):
     """
     video_id: UUID
     format: Literal["mp4", "webm", "mov"]
-    status: Literal["PENDING", "PROCESSING", "COMPLETED", "FAILED"]
+    status: Literal["pending", "processing", "completed", "failed"]
     progress: int = Field(..., ge=0, le=100)
     output_url: Optional[str] = None

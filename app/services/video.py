@@ -77,7 +77,22 @@ class VideoService:
         await db.commit()
         await db.refresh(video)
 
-        return VideoRead.model_validate(video)
+        # Convert Enum to value for Pydantic validation
+        video_dict = {
+            "id": video.id,
+            "user_id": video.user_id,
+            "template_id": video.template_id,
+            "title": video.title,
+            "prompt": video.prompt,
+            "duration": video.duration,
+            "resolution": video.resolution,
+            "model": video.model,
+            "status": video.status.value,
+            "video_metadata": video.video_metadata,
+            "created_at": video.created_at,
+            "updated_at": video.updated_at
+        }
+        return VideoRead(**video_dict)
 
     @staticmethod
     async def start_video_generation(
@@ -117,7 +132,17 @@ class VideoService:
         existing_generation = gen_result.scalars().first()
 
         if existing_generation:
-            return VideoGenerationRead.model_validate(existing_generation)
+            gen_dict = {
+                "id": existing_generation.id,
+                "video_id": existing_generation.video_id,
+                "status": existing_generation.status.value,
+                "generation_metadata": existing_generation.generation_metadata,
+                "started_at": existing_generation.started_at,
+                "completed_at": existing_generation.completed_at,
+                "created_at": existing_generation.created_at,
+                "updated_at": existing_generation.updated_at
+            }
+            return VideoGenerationRead(**gen_dict)
 
         # Create new generation task
         generation = VideoGeneration(
@@ -135,7 +160,17 @@ class VideoService:
         # - Store job ID in generation.generation_metadata
         # - Background worker polls API for completion
 
-        return VideoGenerationRead.model_validate(generation)
+        gen_dict = {
+            "id": generation.id,
+            "video_id": generation.video_id,
+            "status": generation.status.value,
+            "generation_metadata": generation.generation_metadata,
+            "started_at": generation.started_at,
+            "completed_at": generation.completed_at,
+            "created_at": generation.created_at,
+            "updated_at": generation.updated_at
+        }
+        return VideoGenerationRead(**gen_dict)
 
     @staticmethod
     async def get_generation_status(
@@ -162,7 +197,17 @@ class VideoService:
         if not generation:
             raise NotFound("Video generation not found")
 
-        return VideoGenerationRead.model_validate(generation)
+        gen_dict = {
+            "id": generation.id,
+            "video_id": generation.video_id,
+            "status": generation.status.value,
+            "generation_metadata": generation.generation_metadata,
+            "started_at": generation.started_at,
+            "completed_at": generation.completed_at,
+            "created_at": generation.created_at,
+            "updated_at": generation.updated_at
+        }
+        return VideoGenerationRead(**gen_dict)
 
     @staticmethod
     async def list_user_videos(
@@ -193,7 +238,23 @@ class VideoService:
         result = await db.execute(stmt)
         videos = result.scalars().all()
 
-        return [VideoRead.model_validate(video) for video in videos]
+        return [
+            VideoRead(**{
+                "id": v.id,
+                "user_id": v.user_id,
+                "template_id": v.template_id,
+                "title": v.title,
+                "prompt": v.prompt,
+                "duration": v.duration,
+                "resolution": v.resolution,
+                "model": v.model,
+                "status": v.status.value,
+                "video_metadata": v.video_metadata,
+                "created_at": v.created_at,
+                "updated_at": v.updated_at
+            })
+            for v in videos
+        ]
 
     @staticmethod
     async def delete_video(
@@ -275,7 +336,7 @@ class VideoService:
             if progress is not None:
                 rendering.progress = progress
             if status is not None:
-                rendering.status = VideoRenderingStatus[status]
+                rendering.status = VideoRenderingStatus[status.upper()]
             if output_url is not None:
                 rendering.output_url = output_url
             rendering.updated_at = datetime.utcnow()
@@ -287,7 +348,7 @@ class VideoService:
             rendering = VideoRendering(
                 video_id=video_id,
                 format=format,
-                status=VideoRenderingStatus[status] if status else VideoRenderingStatus.PENDING,
+                status=VideoRenderingStatus[status.upper()] if status else VideoRenderingStatus.PENDING,
                 progress=progress if progress is not None else 0.0,
                 output_url=output_url
             )
@@ -296,4 +357,14 @@ class VideoService:
             await db.commit()
             await db.refresh(rendering)
 
-        return VideoRenderingRead.model_validate(rendering)
+        render_dict = {
+            "id": rendering.id,
+            "video_id": rendering.video_id,
+            "format": rendering.format,
+            "status": rendering.status.value,
+            "progress": int(rendering.progress),
+            "output_url": rendering.output_url,
+            "created_at": rendering.created_at,
+            "updated_at": rendering.updated_at
+        }
+        return VideoRenderingRead(**render_dict)
