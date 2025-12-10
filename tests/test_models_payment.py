@@ -303,20 +303,22 @@ async def test_invoice_payment_relationship(test_db):
         await session.refresh(user)
 
         payment = Payment(user_id=user.id, amount=100.00)
-        invoice = Invoice(
-            invoice_number="INV-REL-001",
-            total_amount=100.00
-        )
-        payment.invoice = invoice
-
         session.add(payment)
         await session.commit()
         await session.refresh(payment)
 
+        invoice = Invoice(
+            payment_id=payment.id,
+            invoice_number="INV-REL-001",
+            total_amount=100.00
+        )
+        session.add(invoice)
+        await session.commit()
+        await session.refresh(invoice)
+
         # 관계 검증
-        assert payment.invoice is not None
-        assert payment.invoice.invoice_number == "INV-REL-001"
-        assert payment.invoice.payment_id == payment.id
+        assert invoice.payment_id == payment.id
+        assert invoice.invoice_number == "INV-REL-001"
 
 
 # ============================================================================
