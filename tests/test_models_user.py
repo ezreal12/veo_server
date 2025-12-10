@@ -25,7 +25,7 @@ async def test_user_creation(test_db):
     async with test_db() as session:
         user = User(
             email="test@example.com",
-            password_hash=hash_password("SecurePassword123!"),
+            password_hash=hash_password("Pass123!"),
             is_active=True
         )
 

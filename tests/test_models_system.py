@@ -10,7 +10,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.system import AdminAction
+from app.models.system import AdminAction, APIKey
 
 
 @pytest.mark.asyncio
@@ -101,4 +101,121 @@ class TestAdminAction:
                 target_id=uuid4()
             )
             db_session.add(admin_action)
+            await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+class TestAPIKey:
+    """Test APIKey model."""
+
+    async def test_api_key_creation(self, db_session: AsyncSession):
+        """Test APIKey model creation.
+
+        Test: model instantiation
+        Given: APIKey attributes
+        When: creating APIKey
+        Then: instance created with correct attributes
+        """
+        user_id = uuid4()
+
+        api_key = APIKey(
+            id=uuid4(),
+            user_id=user_id,
+            key_hash="hashed_api_key_abc123",
+            name="Production API Key",
+            is_active=True,
+            last_used_at=None,
+            created_at=datetime.now(timezone.utc)
+        )
+
+        assert api_key.user_id == user_id
+        assert api_key.key_hash == "hashed_api_key_abc123"
+        assert api_key.name == "Production API Key"
+        assert api_key.is_active is True
+        assert api_key.last_used_at is None
+        assert isinstance(api_key.created_at, datetime)
+
+    async def test_api_key_persistence(self, db_session: AsyncSession):
+        """Test APIKey persistence.
+
+        Test: database persistence
+        Given: APIKey instance
+        When: adding to database
+        Then: persisted and retrievable
+        """
+        user_id = uuid4()
+
+        api_key = APIKey(
+            id=uuid4(),
+            user_id=user_id,
+            key_hash="hashed_key_xyz789",
+            name="Test API Key",
+            is_active=True
+        )
+
+        db_session.add(api_key)
+        await db_session.commit()
+        await db_session.refresh(api_key)
+
+        # Retrieve from database
+        result = await db_session.execute(
+            select(APIKey).where(APIKey.id == api_key.id)
+        )
+        retrieved = result.scalar_one()
+
+        assert retrieved.id == api_key.id
+        assert retrieved.user_id == user_id
+        assert retrieved.key_hash == "hashed_key_xyz789"
+        assert retrieved.name == "Test API Key"
+        assert retrieved.is_active is True
+        assert retrieved.last_used_at is None
+        assert retrieved.created_at is not None
+
+    async def test_api_key_last_used_update(self, db_session: AsyncSession):
+        """Test APIKey last_used_at update.
+
+        Test: timestamp update
+        Given: APIKey with last_used_at=None
+        When: updating last_used_at
+        Then: timestamp updated correctly
+        """
+        user_id = uuid4()
+        api_key = APIKey(
+            id=uuid4(),
+            user_id=user_id,
+            key_hash="hash_test",
+            name="Test Key",
+            is_active=True,
+            last_used_at=None
+        )
+
+        db_session.add(api_key)
+        await db_session.commit()
+
+        # Update last_used_at
+        now = datetime.now(timezone.utc)
+        api_key.last_used_at = now
+        await db_session.commit()
+        await db_session.refresh(api_key)
+
+        assert api_key.last_used_at is not None
+        assert isinstance(api_key.last_used_at, datetime)
+
+    async def test_api_key_required_fields(self, db_session: AsyncSession):
+        """Test APIKey required fields.
+
+        Test: required fields validation
+        Given: APIKey without required fields
+        When: attempting to persist
+        Then: validation error or integrity error
+        """
+        # Test without user_id - should fail
+        with pytest.raises(Exception):
+            api_key = APIKey(
+                id=uuid4(),
+                key_hash="test_hash",
+                name="Invalid Key"
+            )
+            db_session.add(api_key)
             await db_session.commit()

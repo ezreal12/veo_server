@@ -22,7 +22,6 @@ from app.models.payment import (
     SubscriptionStatus,
 )
 from app.models.user import User
-from app.core.security import hash_password
 
 
 # ============================================================================
@@ -36,7 +35,7 @@ async def test_payment_method_creation(test_db):
         # User 생성
         user = User(
             email="payment_user@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -69,7 +68,7 @@ async def test_payment_method_default_values(test_db):
     async with test_db() as session:
         user = User(
             email="default_payment@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -101,7 +100,7 @@ async def test_payment_creation(test_db):
         # User 생성
         user = User(
             email="payment_test@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -147,7 +146,7 @@ async def test_payment_default_values(test_db):
     async with test_db() as session:
         user = User(
             email="payment_defaults@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -174,7 +173,7 @@ async def test_payment_status_enum(test_db):
     async with test_db() as session:
         user = User(
             email="payment_status@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -212,7 +211,7 @@ async def test_invoice_creation(test_db):
         # User 생성
         user = User(
             email="invoice_test@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -254,7 +253,7 @@ async def test_invoice_unique_invoice_number(test_db):
     async with test_db() as session:
         user = User(
             email="invoice_unique@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -297,7 +296,7 @@ async def test_invoice_payment_relationship(test_db):
     async with test_db() as session:
         user = User(
             email="invoice_relation@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -330,7 +329,7 @@ async def test_subscription_creation(test_db):
     async with test_db() as session:
         user = User(
             email="subscription_test@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -361,7 +360,7 @@ async def test_subscription_default_values(test_db):
     async with test_db() as session:
         user = User(
             email="subscription_defaults@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -384,7 +383,7 @@ async def test_subscription_plan_types(test_db):
     async with test_db() as session:
         user = User(
             email="subscription_plans@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -411,7 +410,7 @@ async def test_subscription_status_enum(test_db):
     async with test_db() as session:
         user = User(
             email="subscription_status@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
@@ -448,7 +447,7 @@ async def test_complete_payment_flow(test_db):
         # 1. User 생성
         user = User(
             email="complete_flow@example.com",
-            password_hash=hash_password("Pass123!")
+            password_hash="hashed_password_123"
         )
         session.add(user)
         await session.commit()
