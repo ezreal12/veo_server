@@ -139,6 +139,38 @@ class AuthService:
             user_id=user.id
         )
 
+    async def refresh_token(self, user_id: UUID) -> TokenResponse:
+        """
+        JWT 토큰 갱신
+
+        Args:
+            user_id: 사용자 ID
+
+        Returns:
+            새로운 JWT 토큰
+
+        Raises:
+            InvalidCredentials: 사용자가 존재하지 않음
+        """
+        # 1. 사용자 조회
+        result = await self.db.execute(
+            select(User).where(User.id == user_id)
+        )
+        user = result.scalar_one_or_none()
+        if user is None:
+            raise InvalidCredentials("User not found")
+
+        # 2. 새 JWT 토큰 생성
+        access_token = self._create_jwt_token(user.id, user.role)
+        expires_in = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  # 초 단위
+
+        return TokenResponse(
+            access_token=access_token,
+            token_type="bearer",
+            expires_in=expires_in,
+            user_id=user.id
+        )
+
     async def verify_token(self, token: str) -> Dict[str, Any]:
         """
         JWT 토큰 검증

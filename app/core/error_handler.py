@@ -8,7 +8,7 @@ import logging
 from datetime import datetime
 from uuid import uuid4
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, status, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
@@ -25,6 +25,20 @@ def register_exception_handlers(app: FastAPI) -> None:
     Args:
         app: FastAPI application instance
     """
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException):
+        """Handle HTTPException and return ErrorResponse format."""
+        from datetime import timezone
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "status_code": exc.status_code,
+                "message": exc.detail,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "details": None
+            }
+        )
 
     @app.exception_handler(VeoException)
     async def veo_exception_handler(request: Request, exc: VeoException):

@@ -40,6 +40,35 @@ class UserLoginRequest(BaseModel):
         }
 
 
+class UserResponse(BaseModel):
+    """사용자 응답 (민감 정보 제외)"""
+    id: UUID
+    email: EmailStr
+    username: str
+    role: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    is_email_verified: bool
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        json_schema_extra = {
+            "example": {
+                "id": "550e8400-e29b-41d4-a716-446655440000",
+                "email": "user@example.com",
+                "username": "johndoe",
+                "role": "user",
+                "first_name": "John",
+                "last_name": "Doe",
+                "is_email_verified": True,
+                "created_at": "2024-01-01T00:00:00Z",
+                "updated_at": "2024-01-01T00:00:00Z"
+            }
+        }
+
+
 class TokenResponse(BaseModel):
     """토큰 응답"""
     access_token: str

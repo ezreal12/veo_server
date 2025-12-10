@@ -27,20 +27,19 @@ security = HTTPBearer()
 async def get_current_user(
     credentials: dict = Depends(security),
     db: AsyncSession = Depends(get_db),
-) -> dict:
+) -> UUID:
     """
-    Get current authenticated user from JWT token.
+    Get current authenticated user ID from JWT token.
 
     Args:
         credentials: HTTP Bearer token credentials
         db: Database session
 
     Returns:
-        User data dict with user_id, role, email
+        User ID (UUID)
 
     Raises:
         HTTPException 401: If token is invalid or expired
-        HTTPException 404: If user not found in database
     """
     if not credentials or not credentials.credentials:
         raise HTTPException(
@@ -52,19 +51,15 @@ async def get_current_user(
 
     try:
         payload = verify_token(token)
-        user_id = payload.get("user_id")
-        role = payload.get("role", "user")
+        user_id = payload.get("user_id")  # Use user_id instead of sub
 
         if not user_id:
-            raise Unauthorized("Invalid token: missing user_id")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token: missing user_id"
+            )
 
-        # TODO: Fetch user from database
-        # For now, return the payload as user data
-        return {
-            "user_id": user_id,
-            "role": role,
-            "token": token,
-        }
+        return UUID(user_id)
 
     except TokenExpired:
         raise HTTPException(
@@ -74,9 +69,9 @@ async def get_current_user(
     except Unauthorized as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e.detail),
+            detail=str(e),
         )
-    except Exception as e:
+    except (ValueError, Exception):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",
@@ -84,27 +79,37 @@ async def get_current_user(
 
 
 async def get_current_admin(
-    current_user: dict = Depends(get_current_user),
-) -> dict:
+    user_id: UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UUID:
     """
     Get current user and verify they are an admin.
 
     Args:
-        current_user: Current authenticated user
+        user_id: Current authenticated user ID
+        db: Database session
 
     Returns:
-        User data dict (same as get_current_user)
+        User ID (UUID)
 
     Raises:
         HTTPException 403: If user is not an admin
     """
-    if current_user.get("role") != "admin":
+    from sqlalchemy import select
+    from app.models import User
+
+    result = await db.execute(
+        select(User).where(User.id == user_id)
+    )
+    user = result.scalar_one_or_none()
+
+    if not user or user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required",
+            detail="Admin access required"
         )
 
-    return current_user
+    return user_id
 
 
 async def get_optional_user(
