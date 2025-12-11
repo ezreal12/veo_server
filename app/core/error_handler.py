@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from jose.exceptions import JWTError
 from app.core.exceptions import (
     AppException,
+    NotFound,
     UserNotFound,
     UserAlreadyExists,
     Unauthorized,
@@ -14,12 +15,25 @@ from app.core.exceptions import (
     PaymentNotFound,
     VideoNotFound,
     InsufficientCredits,
+    CreditNotFound,
     DuplicateEmail,
     InvalidCredentials,
+    AdminActionError,
+    PaymentProcessingError,
+    RefundRequestError,
 )
 
 def setup_error_handlers(app: FastAPI):
     """Register all error handlers"""
+
+    @app.exception_handler(NotFound)
+    async def not_found_handler(request: Request, exc: NotFound):
+        return create_error_response(
+            status_code=404,
+            error_code="NOT_FOUND",
+            message=str(exc.detail),
+            details={"error": str(exc.detail)}
+        )
 
     @app.exception_handler(UserNotFound)
     async def user_not_found_handler(request: Request, exc: UserNotFound):
@@ -97,9 +111,18 @@ def setup_error_handlers(app: FastAPI):
     async def insufficient_credits_handler(request: Request, exc: InsufficientCredits):
         return create_error_response(
             status_code=409,
-            error_code="INSUFFICIENT_CREDITS",
+            error_code="INSUFFICIENT_CREDIT",
             message=str(exc.detail),
             details={"available": exc.extra.get("available", 0)}
+        )
+
+    @app.exception_handler(CreditNotFound)
+    async def credit_not_found_handler(request: Request, exc: CreditNotFound):
+        return create_error_response(
+            status_code=404,
+            error_code="CREDIT_NOT_FOUND",
+            message=str(exc.detail),
+            details={}
         )
 
     @app.exception_handler(PaymentNotFound)
@@ -118,6 +141,33 @@ def setup_error_handlers(app: FastAPI):
             error_code="VIDEO_NOT_FOUND",
             message=str(exc.detail),
             details={"video_id": exc.extra.get("video_id", "")}
+        )
+
+    @app.exception_handler(AdminActionError)
+    async def admin_action_error_handler(request: Request, exc: AdminActionError):
+        return create_error_response(
+            status_code=400,
+            error_code="ADMIN_ACTION_ERROR",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(PaymentProcessingError)
+    async def payment_processing_error_handler(request: Request, exc: PaymentProcessingError):
+        return create_error_response(
+            status_code=502,
+            error_code="PAYMENT_PROCESSING_ERROR",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(RefundRequestError)
+    async def refund_request_error_handler(request: Request, exc: RefundRequestError):
+        return create_error_response(
+            status_code=400,
+            error_code="REFUND_ERROR",
+            message=str(exc.detail),
+            details={}
         )
 
 def create_error_response(status_code: int, error_code: str, message: str, details: dict):
