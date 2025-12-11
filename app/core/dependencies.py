@@ -4,11 +4,11 @@ VEO Server - FastAPI Dependencies
 인증, 권한 검증 등의 FastAPI Depends 함수들
 """
 
-from typing import Optional
+from typing import Optional, Union
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -25,7 +25,7 @@ security = HTTPBearer()
 
 
 async def get_current_user(
-    credentials: dict = Depends(security),
+    credentials: Union[HTTPAuthorizationCredentials, dict] = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """
@@ -42,13 +42,23 @@ async def get_current_user(
         HTTPException 401: If token is invalid or expired
         HTTPException 404: If user not found in database
     """
-    if not credentials or not credentials.credentials:
+    if not credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing authentication credentials",
         )
 
-    token = credentials.credentials
+    # Extract token from either HTTPAuthorizationCredentials or dict
+    if isinstance(credentials, dict):
+        token = credentials.get("credentials", "")
+    else:
+        token = credentials.credentials
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication credentials",
+        )
 
     try:
         payload = verify_token(token)
@@ -108,7 +118,7 @@ async def get_current_admin(
 
 
 async def get_optional_user(
-    credentials: Optional[dict] = Depends(security),
+    credentials: Optional[Union[HTTPAuthorizationCredentials, dict]] = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> Optional[dict]:
     """
@@ -121,11 +131,20 @@ async def get_optional_user(
     Returns:
         User data dict if authenticated, None otherwise
     """
-    if not credentials or not credentials.credentials:
+    if not credentials:
+        return None
+
+    # Extract token from either HTTPAuthorizationCredentials or dict
+    if isinstance(credentials, dict):
+        token = credentials.get("credentials", "")
+    else:
+        token = credentials.credentials
+
+    if not token:
         return None
 
     try:
-        payload = verify_token(credentials.credentials)
+        payload = verify_token(token)
         user_id = payload.get("user_id")
         role = payload.get("role", "user")
 
@@ -135,7 +154,7 @@ async def get_optional_user(
         return {
             "user_id": user_id,
             "role": role,
-            "token": credentials.credentials,
+            "token": token,
         }
 
     except Exception:

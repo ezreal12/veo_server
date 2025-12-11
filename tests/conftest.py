@@ -229,10 +229,8 @@ class UserFactory:
     @staticmethod
     def create(
         email: str = None,
-        username: str = None,
         password_hash: str = None,
-        role: str = "user",
-        status: str = "active",
+        is_active: bool = True,
     ):
         """Create a test user."""
         from app.models.user import User
@@ -240,12 +238,8 @@ class UserFactory:
         return User(
             id=uuid4(),
             email=email or f"user_{uuid4()}@example.com",
-            username=username or f"user_{uuid4()}",
             password_hash=password_hash or "hashed_password",
-            role=role,
-            status=status,
-            email_verified=True,
-            email_verified_at=datetime.utcnow(),
+            is_active=is_active,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow(),
         )
@@ -361,7 +355,7 @@ def test_user(user_factory):
 @pytest.fixture
 def test_admin(user_factory):
     """Create a test admin user."""
-    return user_factory.create(role="admin")
+    return user_factory.create()
 
 
 @pytest.fixture
@@ -402,7 +396,7 @@ def auth_headers(test_user) -> dict:
 
     token = create_access_token(
         user_id=str(test_user.id),
-        role=test_user.role,
+        role="user",
     )
     return {"Authorization": f"Bearer {token}"}
 
@@ -414,7 +408,7 @@ def admin_auth_headers(test_admin) -> dict:
 
     token = create_access_token(
         user_id=str(test_admin.id),
-        role=test_admin.role,
+        role="admin",
     )
     return {"Authorization": f"Bearer {token}"}
 
@@ -434,7 +428,7 @@ def expired_auth_headers(test_user, frozen_time) -> dict:
     with frozen_time("2025-01-01 00:00:00"):
         token = create_access_token(
             user_id=str(test_user.id),
-            role=test_user.role,
+            role="user",
         )
 
     return {"Authorization": f"Bearer {token}"}

@@ -186,14 +186,14 @@ def test_video_read_valid():
         "duration": 30,
         "resolution": "1080p",
         "model": "google_veo",
-        "status": "COMPLETED",
+        "status": "completed",
         "video_metadata": {"fps": 30, "codec": "h264"},
         "created_at": datetime.now(),
         "updated_at": datetime.now()
     }
     video = VideoRead(**data)
-    assert video.status == "COMPLETED"
-    assert video.status in ["DRAFT", "QUEUED", "PROCESSING", "COMPLETED", "FAILED"]
+    assert video.status == "completed"
+    assert video.status in ["draft", "queued", "processing", "completed", "failed"]
     assert video.video_metadata == {"fps": 30, "codec": "h264"}
 
 
@@ -208,9 +208,9 @@ def test_video_update_status_only():
     """
     from app.schemas.video import VideoUpdate
 
-    data = {"status": "PROCESSING"}
+    data = {"status": "processing"}
     update = VideoUpdate(**data)
-    assert update.status == "PROCESSING"
+    assert update.status == "processing"
     assert update.title is None
     assert update.prompt is None
 
@@ -229,7 +229,7 @@ def test_video_generation_read_valid():
     data = {
         "id": "550e8400-e29b-41d4-a716-446655440000",
         "video_id": "550e8400-e29b-41d4-a716-446655440001",
-        "status": "SUCCESS",
+        "status": "success",
         "generation_metadata": {"seed": 12345},
         "started_at": datetime.now(),
         "completed_at": datetime.now(),
@@ -237,8 +237,8 @@ def test_video_generation_read_valid():
         "updated_at": datetime.now()
     }
     gen = VideoGenerationRead(**data)
-    assert gen.status == "SUCCESS"
-    assert gen.status in ["PENDING", "PROCESSING", "SUCCESS", "FAILED"]
+    assert gen.status == "success"
+    assert gen.status in ["pending", "processing", "success", "failed"]
     assert gen.generation_metadata == {"seed": 12345}
 
 
@@ -257,7 +257,7 @@ def test_video_rendering_read_valid():
         "id": "550e8400-e29b-41d4-a716-446655440000",
         "video_id": "550e8400-e29b-41d4-a716-446655440001",
         "format": "mp4",
-        "status": "COMPLETED",
+        "status": "completed",
         "progress": 100,
         "output_url": "https://example.com/video.mp4",
         "created_at": datetime.now(),
@@ -285,7 +285,7 @@ def test_video_rendering_read_invalid_progress():
         "id": "550e8400-e29b-41d4-a716-446655440000",
         "video_id": "550e8400-e29b-41d4-a716-446655440001",
         "format": "mp4",
-        "status": "COMPLETED",
+        "status": "completed",
         "progress": 101,  # > 100
         "output_url": "https://example.com/video.mp4"
     }
