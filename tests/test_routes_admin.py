@@ -260,7 +260,7 @@ class TestGetActionHistory:
 
 
 class TestManageUsers:
-    """Tests for POST /admin/users/manage endpoint"""
+    """Tests for PUT /admin/users/{user_id} endpoint"""
 
     @pytest.mark.asyncio
     async def test_disable_user_success(
@@ -272,11 +272,10 @@ class TestManageUsers:
         """Test admin successfully disables user"""
         token = admin_user_with_token["token"]
 
-        response = await test_client.post(
-            "/admin/users/manage",
+        response = await test_client.put(
+            f"/admin/users/{target_user.id}",
             headers={"Authorization": f"Bearer {token}"},
             json={
-                "user_id": str(target_user.id),
                 "action": "disable",
                 "reason": "Policy violation"
             }
@@ -297,11 +296,10 @@ class TestManageUsers:
         """Test admin successfully enables user"""
         token = admin_user_with_token["token"]
 
-        response = await test_client.post(
-            "/admin/users/manage",
+        response = await test_client.put(
+            f"/admin/users/{target_user.id}",
             headers={"Authorization": f"Bearer {token}"},
             json={
-                "user_id": str(target_user.id),
                 "action": "enable",
                 "reason": "Appeal approved"
             }
@@ -313,6 +311,68 @@ class TestManageUsers:
         assert data["data"]["is_active"] is True
 
     @pytest.mark.asyncio
+    async def test_delete_user_success(
+        self,
+        test_client: AsyncClient,
+        admin_user_with_token: dict,
+        target_user: User,
+        db_session: AsyncSession
+    ):
+        """
+        Test admin successfully deletes user.
+
+        Verifies:
+        1. API returns 200 status
+        2. Response contains deleted user info
+        3. User is actually deleted from database
+        4. AdminAction is logged
+        """
+        token = admin_user_with_token["token"]
+        admin_id = admin_user_with_token["user"].id
+        user_id = str(target_user.id)
+
+        # API 요청: 사용자 삭제
+        response = await test_client.put(
+            f"/admin/users/{user_id}",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "action": "delete",
+                "reason": "Spam account"
+            }
+        )
+
+        # 검증 1: 상태 코드 200
+        assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.json()}"
+
+        # 검증 2: 응답 데이터
+        data = response.json()
+        assert "data" in data
+        deleted_user_data = data["data"]
+
+        # 검증 3: 반환된 사용자 정보
+        assert deleted_user_data["id"] == user_id
+        assert deleted_user_data["email"] == target_user.email
+
+        # 검증 4: DB에서 실제로 삭제되었는지 확인
+        from sqlalchemy import select
+        stmt = select(User).where(User.id == target_user.id)
+        result = await db_session.execute(stmt)
+        deleted_user = result.scalars().first()
+        assert deleted_user is None, "User should be deleted from database"
+
+        # 검증 5: AdminAction 로그 생성 확인
+        from app.models.system import AdminAction
+        admin_action_stmt = select(AdminAction).where(
+            AdminAction.admin_id == admin_id,
+            AdminAction.target_id == target_user.id,
+            AdminAction.action_type == "USER_DELETE"
+        )
+        admin_action_result = await db_session.execute(admin_action_stmt)
+        admin_action = admin_action_result.scalars().first()
+        assert admin_action is not None, "AdminAction should be logged"
+        assert admin_action.reason == "Spam account"
+
+    @pytest.mark.asyncio
     async def test_manage_users_invalid_action(
         self,
         test_client: AsyncClient,
@@ -322,11 +382,10 @@ class TestManageUsers:
         """Test manage users fails with invalid action"""
         token = admin_user_with_token["token"]
 
-        response = await test_client.post(
-            "/admin/users/manage",
+        response = await test_client.put(
+            f"/admin/users/{target_user.id}",
             headers={"Authorization": f"Bearer {token}"},
             json={
-                "user_id": str(target_user.id),
                 "action": "invalid_action"
             }
         )
@@ -343,11 +402,10 @@ class TestManageUsers:
         """Test non-admin cannot manage users"""
         token = normal_user_with_token["token"]
 
-        response = await test_client.post(
-            "/admin/users/manage",
+        response = await test_client.put(
+            f"/admin/users/{target_user.id}",
             headers={"Authorization": f"Bearer {token}"},
             json={
-                "user_id": str(target_user.id),
                 "action": "disable"
             }
         )
@@ -364,11 +422,10 @@ class TestManageUsers:
         token = admin_user_with_token["token"]
         fake_user_id = str(uuid4())
 
-        response = await test_client.post(
-            "/admin/users/manage",
+        response = await test_client.put(
+            f"/admin/users/{fake_user_id}",
             headers={"Authorization": f"Bearer {token}"},
             json={
-                "user_id": fake_user_id,
                 "action": "disable"
             }
         )

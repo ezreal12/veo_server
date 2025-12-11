@@ -147,6 +147,17 @@ class AdminService:
             action_type = "USER_ENABLE"
         elif action == "delete":
             action_type = "USER_DELETE"
+
+            # 삭제 전에 사용자 데이터 스냅샷 생성
+            user_snapshot = {
+                "id": user.id,
+                "email": user.email,
+                "password_hash": user.password_hash,
+                "is_active": user.is_active,
+                "created_at": user.created_at,
+                "updated_at": user.updated_at
+            }
+
             # Log action before deletion
             await AdminService.create_admin_action(
                 db=db,
@@ -156,9 +167,14 @@ class AdminService:
                 target_id=user_id,
                 reason=reason
             )
+
+            # 사용자 삭제
             await db.delete(user)
             await db.commit()
-            return user
+
+            # 스냅샷 데이터로 새 User 객체 생성 (detached instance)
+            deleted_user = User(**user_snapshot)
+            return deleted_user
         else:
             raise AdminActionError(f"Invalid action: {action}")
 

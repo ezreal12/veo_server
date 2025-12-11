@@ -145,16 +145,20 @@ async def get_action_history(
     }
 
 
-@router.post(
-    "/users/manage",
+@router.put(
+    "/users/{user_id}",
     response_model=dict,
+    status_code=200,
     dependencies=[Depends(verify_admin)],
+    summary="Manage user account",
+    description="Enable, disable, or delete a user account",
     responses={
         403: {"description": "Admin access required"},
         404: {"description": "User not found"}
     }
 )
 async def manage_users(
+    user_id: UUID,
     manage_data: dict,
     current_user: dict = Depends(verify_admin),
     db: AsyncSession = Depends(get_db)
@@ -164,8 +168,10 @@ async def manage_users(
 
     Requires: Valid JWT access token with admin role
 
-    Request body:
+    Path parameters:
     - **user_id**: ID of user to manage
+
+    Request body:
     - **action**: Action to perform (enable/disable/delete)
     - **reason**: Optional reason for action
 
@@ -173,14 +179,13 @@ async def manage_users(
     - Updated user information
     """
     admin_id = UUID(current_user["user_id"])
-    user_id = UUID(manage_data.get("user_id"))
     action = manage_data.get("action")
     reason = manage_data.get("reason")
 
-    if not user_id or not action:
+    if not action:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="user_id and action are required"
+            detail="action is required"
         )
 
     user = await AdminService.manage_users(
