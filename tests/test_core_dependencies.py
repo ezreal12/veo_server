@@ -31,14 +31,14 @@ class TestGetCurrentUser:
         """
         token = create_access_token(
             user_id=str(test_user.id),
-            role=test_user.role,
+            role="user",
         )
         credentials = {"scheme": "Bearer", "credentials": token}
 
         user = await get_current_user(credentials, test_db)
 
         assert user["user_id"] == str(test_user.id)
-        assert user["role"] == test_user.role
+        assert user["role"] == "user"
         assert "token" in user
 
     async def test_get_current_user_admin_role(self, test_admin, test_db):
@@ -51,7 +51,7 @@ class TestGetCurrentUser:
         """
         token = create_access_token(
             user_id=str(test_admin.id),
-            role=test_admin.role,
+            role="admin",
         )
         credentials = {"scheme": "Bearer", "credentials": token}
 
