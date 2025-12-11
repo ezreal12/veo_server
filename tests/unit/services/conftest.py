@@ -35,7 +35,7 @@ async def user(db: AsyncSession):
         last_name="User",
         role="user",
         is_email_verified=False,
-        current_credits=0
+        current_credits=0,
     )
     db.add(user)
     await db.flush()
@@ -47,7 +47,7 @@ async def user(db: AsyncSession):
         total_purchased=0,
         total_spent=0,
         total_refunded=0,
-        reserved_credits=0
+        reserved_credits=0,
     )
     db.add(credit)
 

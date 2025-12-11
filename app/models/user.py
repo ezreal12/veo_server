@@ -4,7 +4,6 @@ This module defines the User model (user information) and UserCredentials model
 (authentication and login tracking).
 """
 
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
@@ -13,10 +12,7 @@ from sqlalchemy.orm import relationship
 from app.models.base import BaseModel, UserRole, UserStatus, GUID
 
 if TYPE_CHECKING:
-    from app.models.credit import Credit, CreditTransaction
-    from app.models.payment import Payment
-    from app.models.video import Video
-    from app.models.logging import AuditLog
+    pass
 
 
 class User(BaseModel):
@@ -25,6 +21,7 @@ class User(BaseModel):
     Stores user account information including credentials, profile data,
     and current credit balance (denormalized for performance).
     """
+
     __tablename__ = "users"
 
     # Identifiers
@@ -93,6 +90,7 @@ class UserCredentials(BaseModel):
     Stores authentication-related information including 2FA settings,
     failed login attempts, and account lockout status.
     """
+
     __tablename__ = "user_credentials"
 
     user_id = Column(GUID, ForeignKey("users.id"), nullable=False, unique=True)

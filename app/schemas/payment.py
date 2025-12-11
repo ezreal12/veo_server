@@ -22,6 +22,7 @@ class PaymentCreateRequest(BaseModel):
 
     사용자가 크레딧을 구매하기 위한 결제 요청을 생성합니다.
     """
+
     amount_usd: Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)] = Field(
         ...,
         description="Payment amount in USD",
@@ -61,16 +62,21 @@ class PaymentResponse(BaseModel):
 
     결제 정보를 반환합니다.
     """
+
     id: UUID
     user_id: UUID
     amount_usd: Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]
     credit_amount: int
-    status: str = Field(description="Payment status (pending, completed, failed, refunded, canceled)")
+    status: str = Field(
+        description="Payment status (pending, completed, failed, refunded, canceled)"
+    )
     payment_method: str
     stripe_payment_intent_id: Optional[str] = None
     completed_at: Optional[datetime] = None
     error_message: Optional[str] = None
-    refund_amount_usd: Optional[Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]] = None
+    refund_amount_usd: Optional[
+        Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]
+    ] = None
     created_at: datetime
 
     @field_validator("status")
@@ -107,6 +113,7 @@ class RefundRequestCreate(BaseModel):
 
     사용자가 결제에 대한 환급을 요청합니다.
     """
+
     payment_id: UUID = Field(..., description="Payment ID to request refund for")
     requested_amount_usd: Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)] = Field(
         ...,
@@ -157,14 +164,19 @@ class RefundRequestResponse(BaseModel):
 
     환급 요청 정보를 반환합니다.
     """
+
     id: UUID
     payment_id: UUID
     user_id: UUID
     requested_amount_usd: Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]
     reason: str = Field(description="Refund reason")
     description: Optional[str] = None
-    status: str = Field(description="Refund request status (pending, approved, rejected, completed, failed)")
-    approved_amount_usd: Optional[Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]] = None
+    status: str = Field(
+        description="Refund request status (pending, approved, rejected, completed, failed)"
+    )
+    approved_amount_usd: Optional[
+        Annotated[Decimal, condecimal(max_digits=10, decimal_places=2)]
+    ] = None
     reviewed_by_admin_id: Optional[UUID] = None
     reviewed_at: Optional[datetime] = None
     review_notes: Optional[str] = None
@@ -217,6 +229,7 @@ class PaginatedPaymentResponse(BaseModel):
 
     페이지네이션된 결제 목록을 반환합니다.
     """
+
     items: List[PaymentResponse] = Field(default_factory=list, description="List of payments")
     page: int = Field(..., gt=0, description="Current page number")
     limit: int = Field(..., gt=0, description="Items per page")

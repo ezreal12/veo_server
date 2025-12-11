@@ -4,7 +4,6 @@ Tests: balance, transactions with pagination
 """
 
 import pytest
-from uuid import uuid4
 
 
 class TestGetBalance:
@@ -15,19 +14,14 @@ class TestGetBalance:
         """Test successful credit balance retrieval"""
         # Login to get token
         login_response = client.post(
-            "/api/v1/auth/login",
-            json={
-                "email": test_user.email,
-                "password": "TestPassword123!"
-            }
+            "/api/v1/auth/login", json={"email": test_user.email, "password": "TestPassword123!"}
         )
         assert login_response.status_code == 200
         token = login_response.json()["access_token"]
 
         # Get balance
         response = client.get(
-            "/api/v1/credits/balance",
-            headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/credits/balance", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 200
@@ -56,19 +50,14 @@ class TestGetTransactions:
         """Test successful transaction history retrieval"""
         # Login to get token
         login_response = client.post(
-            "/api/v1/auth/login",
-            json={
-                "email": test_user.email,
-                "password": "TestPassword123!"
-            }
+            "/api/v1/auth/login", json={"email": test_user.email, "password": "TestPassword123!"}
         )
         assert login_response.status_code == 200
         token = login_response.json()["access_token"]
 
         # Get transactions
         response = client.get(
-            "/api/v1/credits/transactions",
-            headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/credits/transactions", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 200
@@ -86,11 +75,7 @@ class TestGetTransactions:
         """Test transaction pagination with custom page and limit"""
         # Login to get token
         login_response = client.post(
-            "/api/v1/auth/login",
-            json={
-                "email": test_user.email,
-                "password": "TestPassword123!"
-            }
+            "/api/v1/auth/login", json={"email": test_user.email, "password": "TestPassword123!"}
         )
         assert login_response.status_code == 200
         token = login_response.json()["access_token"]
@@ -98,7 +83,7 @@ class TestGetTransactions:
         # Get transactions with pagination
         response = client.get(
             "/api/v1/credits/transactions?page=1&limit=10",
-            headers={"Authorization": f"Bearer {token}"}
+            headers={"Authorization": f"Bearer {token}"},
         )
 
         assert response.status_code == 200
@@ -109,7 +94,7 @@ class TestGetTransactions:
         # Test edge case: page=2 with no data
         response2 = client.get(
             "/api/v1/credits/transactions?page=2&limit=10",
-            headers={"Authorization": f"Bearer {token}"}
+            headers={"Authorization": f"Bearer {token}"},
         )
         assert response2.status_code == 200
         data2 = response2.json()

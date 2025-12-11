@@ -6,13 +6,12 @@ JWT token 생성/검증, 비밀번호 해싱, 암호화 관련 유틸리티
 
 from datetime import datetime, timedelta
 from typing import Optional, Any
-from uuid import UUID
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
-from app.core.exceptions import TokenExpired, InvalidCredentials
+from app.core.exceptions import TokenExpired
 
 
 # Password hashing configuration
@@ -26,6 +25,7 @@ pwd_context = CryptContext(
 # ============================================================================
 # Password Utilities
 # ============================================================================
+
 
 def hash_password(password: str) -> str:
     """
@@ -65,6 +65,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # JWT Token Utilities
 # ============================================================================
 
+
 def create_access_token(
     user_id: str,
     role: str = "user",
@@ -88,9 +89,7 @@ def create_access_token(
         raise ValueError("user_id cannot be empty")
 
     now = datetime.utcnow()
-    expires_delta = expires_delta or timedelta(
-        minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+    expires_delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     expire = now + expires_delta
 
     payload = {
@@ -131,9 +130,7 @@ def create_refresh_token(
         raise ValueError("user_id cannot be empty")
 
     now = datetime.utcnow()
-    expires_delta = expires_delta or timedelta(
-        days=settings.REFRESH_TOKEN_EXPIRE_DAYS
-    )
+    expires_delta = expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     expire = now + expires_delta
 
     payload = {

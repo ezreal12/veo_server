@@ -1,6 +1,5 @@
 """Unit tests for User and UserCredentials models."""
 
-import pytest
 from uuid import UUID, uuid4
 from datetime import datetime
 
@@ -21,7 +20,7 @@ class TestUserModel:
             last_name="User",
             avatar_url="https://example.com/avatar.jpg",
             role=UserRole.USER,
-            status=UserStatus.ACTIVE
+            status=UserStatus.ACTIVE,
         )
 
         assert user.email == "test@example.com"
@@ -36,9 +35,7 @@ class TestUserModel:
     def test_user_creation_with_minimal_fields(self):
         """Test User model creation with only required fields."""
         user = User(
-            email="minimal@example.com",
-            username="minimaluser",
-            password_hash="hashed_password"
+            email="minimal@example.com", username="minimaluser", password_hash="hashed_password"
         )
 
         assert user.email == "minimal@example.com"
@@ -58,9 +55,7 @@ class TestUserModel:
     def test_user_default_values(self):
         """Test User model default values."""
         user = User(
-            email="defaults@example.com",
-            username="defaultsuser",
-            password_hash="password_hash"
+            email="defaults@example.com", username="defaultsuser", password_hash="password_hash"
         )
 
         # Default values are defined in the model, but applied at DB level
@@ -79,7 +74,7 @@ class TestUserModel:
             email="user@example.com",
             username="regularuser",
             password_hash="hash",
-            role=UserRole.USER
+            role=UserRole.USER,
         )
         assert user_regular.role == UserRole.USER
 
@@ -87,7 +82,7 @@ class TestUserModel:
             email="premium@example.com",
             username="premiumuser",
             password_hash="hash",
-            role=UserRole.PREMIUM
+            role=UserRole.PREMIUM,
         )
         assert user_premium.role == UserRole.PREMIUM
 
@@ -95,7 +90,7 @@ class TestUserModel:
             email="admin@example.com",
             username="adminuser",
             password_hash="hash",
-            role=UserRole.ADMIN
+            role=UserRole.ADMIN,
         )
         assert user_admin.role == UserRole.ADMIN
 
@@ -105,7 +100,7 @@ class TestUserModel:
             email="active@example.com",
             username="activeuser",
             password_hash="hash",
-            status=UserStatus.ACTIVE
+            status=UserStatus.ACTIVE,
         )
         assert user_active.status == UserStatus.ACTIVE
 
@@ -113,7 +108,7 @@ class TestUserModel:
             email="inactive@example.com",
             username="inactiveuser",
             password_hash="hash",
-            status=UserStatus.INACTIVE
+            status=UserStatus.INACTIVE,
         )
         assert user_inactive.status == UserStatus.INACTIVE
 
@@ -121,7 +116,7 @@ class TestUserModel:
             email="suspended@example.com",
             username="suspendeduser",
             password_hash="hash",
-            status=UserStatus.SUSPENDED
+            status=UserStatus.SUSPENDED,
         )
         assert user_suspended.status == UserStatus.SUSPENDED
 
@@ -129,48 +124,32 @@ class TestUserModel:
             email="deleted@example.com",
             username="deleteduser",
             password_hash="hash",
-            status=UserStatus.DELETED
+            status=UserStatus.DELETED,
         )
         assert user_deleted.status == UserStatus.DELETED
 
     def test_user_email_validation(self):
         """Test User email field properties."""
-        user = User(
-            email="valid@example.com",
-            username="validuser",
-            password_hash="hash"
-        )
+        user = User(email="valid@example.com", username="validuser", password_hash="hash")
         assert user.email == "valid@example.com"
         assert len(user.email) <= 254  # Max length check
 
     def test_user_username_validation(self):
         """Test User username field properties."""
-        user = User(
-            email="user@example.com",
-            username="validusername",
-            password_hash="hash"
-        )
+        user = User(email="user@example.com", username="validusername", password_hash="hash")
         assert user.username == "validusername"
         assert len(user.username) <= 32  # Max length check
 
     def test_user_has_id_field(self):
         """Test that User inherits id from BaseModel."""
-        user = User(
-            email="id@example.com",
-            username="iduser",
-            password_hash="hash"
-        )
+        user = User(email="id@example.com", username="iduser", password_hash="hash")
         # ID should be None until saved to DB
         # But the field should exist
         assert hasattr(user, "id")
 
     def test_user_has_timestamps(self):
         """Test that User inherits timestamp fields from BaseModel."""
-        user = User(
-            email="timestamp@example.com",
-            username="timestampuser",
-            password_hash="hash"
-        )
+        user = User(email="timestamp@example.com", username="timestampuser", password_hash="hash")
         assert hasattr(user, "created_at")
         assert hasattr(user, "updated_at")
 
@@ -204,10 +183,7 @@ class TestUserCredentialsModel:
     def test_user_credentials_with_failed_attempts(self):
         """Test UserCredentials with failed login attempts."""
         user_id = uuid4()
-        creds = UserCredentials(
-            user_id=user_id,
-            failed_login_attempts=3
-        )
+        creds = UserCredentials(user_id=user_id, failed_login_attempts=3)
 
         assert creds.failed_login_attempts == 3
 
@@ -215,11 +191,7 @@ class TestUserCredentialsModel:
         """Test UserCredentials with account lockout."""
         user_id = uuid4()
         lockout_time = datetime.utcnow()
-        creds = UserCredentials(
-            user_id=user_id,
-            failed_login_attempts=5,
-            locked_until=lockout_time
-        )
+        creds = UserCredentials(user_id=user_id, failed_login_attempts=5, locked_until=lockout_time)
 
         assert creds.failed_login_attempts == 5
         assert creds.locked_until == lockout_time
@@ -228,11 +200,7 @@ class TestUserCredentialsModel:
         """Test UserCredentials with 2FA enabled."""
         user_id = uuid4()
         secret = "ABCDEFGH12345678"
-        creds = UserCredentials(
-            user_id=user_id,
-            two_factor_enabled=True,
-            two_factor_secret=secret
-        )
+        creds = UserCredentials(user_id=user_id, two_factor_enabled=True, two_factor_secret=secret)
 
         assert creds.two_factor_enabled is True
         assert creds.two_factor_secret == secret

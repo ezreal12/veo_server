@@ -29,9 +29,7 @@ async def test_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    async_session = sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
+    async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async with async_session() as session:
         yield session
@@ -43,6 +41,7 @@ async def test_db():
 @pytest.fixture
 def client(test_db):
     """FastAPI test client with overridden DB dependency"""
+
     async def override_get_db():
         yield test_db
 
@@ -65,13 +64,10 @@ async def test_user(test_db):
         username="testuser",
         password_hash=hash_password("TestPassword123!"),
         role="user",
-        is_email_verified=True
+        is_email_verified=True,
     )
 
-    credentials = UserCredentials(
-        user_id=user.id,
-        failed_login_attempts=0
-    )
+    credentials = UserCredentials(user_id=user.id, failed_login_attempts=0)
 
     credit = Credit(
         user_id=user.id,
@@ -79,7 +75,7 @@ async def test_user(test_db):
         total_spent=0,
         total_refunded=0,
         current_balance=10000,
-        reserved_credits=0
+        reserved_credits=0,
     )
 
     test_db.add(user)
@@ -96,6 +92,7 @@ async def test_user(test_db):
 @pytest.fixture
 async def async_client(test_db):
     """Async FastAPI test client with overridden DB dependency"""
+
     async def override_get_db():
         yield test_db
 
@@ -111,5 +108,6 @@ async def async_client(test_db):
 async def mock_db_session():
     """Mock database session for testing"""
     from unittest.mock import MagicMock
+
     mock_session = MagicMock(spec=AsyncSession)
     return mock_session

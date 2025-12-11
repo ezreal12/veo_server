@@ -20,6 +20,7 @@ class TestCoreModuleExports:
         Then: settings is available
         """
         from app.core import settings
+
         assert settings is not None
 
     def test_core_module_imports_database(self):
@@ -31,6 +32,7 @@ class TestCoreModuleExports:
         Then: functions are available
         """
         from app.core import Base, get_db, init_db, drop_db, close_db
+
         assert Base is not None
         assert get_db is not None
         assert init_db is not None
@@ -54,6 +56,7 @@ class TestCoreModuleExports:
             decode_token,
             is_token_expired,
         )
+
         assert hash_password is not None
         assert verify_password is not None
         assert create_access_token is not None
@@ -76,6 +79,7 @@ class TestCoreModuleExports:
             get_optional_user,
             verify_user_owns_resource,
         )
+
         assert get_current_user is not None
         assert get_current_admin is not None
         assert get_optional_user is not None
@@ -98,6 +102,7 @@ class TestCoreModuleExports:
             NotFound,
             InsufficientCredit,
         )
+
         assert VeoException is not None
         assert Unauthorized is not None
         assert InvalidCredentials is not None
@@ -115,5 +120,6 @@ class TestCoreModuleExports:
         Then: functions are available
         """
         from app.core import setup_logging, get_logger
+
         assert setup_logging is not None
         assert get_logger is not None

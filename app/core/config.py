@@ -6,7 +6,6 @@ Pydantic Settings를 사용하여 타입 안전성 보장
 """
 
 from typing import Optional
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,10 +13,7 @@ class Settings(BaseSettings):
     """Application Settings - 환경 변수에서 로드"""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        case_sensitive=True,
-        extra="ignore"
+        env_file=".env", env_file_encoding="utf-8", case_sensitive=True, extra="ignore"
     )
 
     APP_NAME: str = "VEO Server"
@@ -51,6 +47,7 @@ class Settings(BaseSettings):
 
     GOOGLE_VEO_API_KEY: str = ""
     GOOGLE_VEO_BASE_URL: str = "https://api.google.com/veo/v1"
+    GOOGLE_VEO_WEBHOOK_SECRET: str = ""
 
     OPENAI_API_KEY: str = ""
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"

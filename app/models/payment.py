@@ -9,16 +9,10 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, String, BigInteger, DateTime, ForeignKey, Index, Enum, Numeric
 
-from app.models.base import (
-    BaseModel,
-    GUID,
-    PaymentStatus,
-    RefundRequestReason,
-    RefundRequestStatus
-)
+from app.models.base import BaseModel, GUID, PaymentStatus, RefundRequestReason, RefundRequestStatus
 
 if TYPE_CHECKING:
-    from sqlalchemy.orm import relationship
+    pass
 
 
 class Payment(BaseModel):
@@ -38,6 +32,7 @@ class Payment(BaseModel):
         refund_reason: Reason for refund
         refunded_at: Timestamp when refund occurred
     """
+
     __tablename__ = "payments"
 
     # 사용자 관계
@@ -48,7 +43,9 @@ class Payment(BaseModel):
     credit_amount = Column(BigInteger, nullable=False)  # 구매한 신용량
 
     # 결제 수단 정보
-    stripe_payment_intent_id = Column(String(128), unique=True, nullable=True)  # Stripe Payment Intent ID
+    stripe_payment_intent_id = Column(
+        String(128), unique=True, nullable=True
+    )  # Stripe Payment Intent ID
     payment_method = Column(String(50), nullable=False)  # "credit_card", "bank_transfer" 등
 
     # 결제 상태
@@ -66,8 +63,12 @@ class Payment(BaseModel):
 
     # 관계 (TYPE_CHECKING)
     # user = relationship("User", back_populates="payments")
-    # transactions = relationship("PaymentTransaction", back_populates="payment", cascade="all, delete-orphan")
-    # refund_requests = relationship("RefundRequest", back_populates="payment", cascade="all, delete-orphan")
+    # transactions = relationship(
+    #     "PaymentTransaction", back_populates="payment", cascade="all, delete-orphan"
+    # )
+    # refund_requests = relationship(
+    #     "RefundRequest", back_populates="payment", cascade="all, delete-orphan"
+    # )
 
     __table_args__ = (
         Index("idx_payments_user_id", "user_id"),
@@ -90,6 +91,7 @@ class PaymentTransaction(BaseModel):
         stripe_response: Stripe API response (JSON string)
         processed_at: Timestamp when transaction processed
     """
+
     __tablename__ = "payment_transactions"
 
     # FK: Payment
@@ -143,6 +145,7 @@ class RefundRequest(BaseModel):
         completed_at: Timestamp when refund completed
         transaction_id: Stripe refund transaction ID
     """
+
     __tablename__ = "refund_requests"
 
     # FK: Payment

@@ -17,51 +17,34 @@ from app.schemas.auth import (
 )
 from app.services.auth import AuthService
 from app.core.dependencies import get_db, get_current_user
-from app.core.exceptions import (
-    DuplicateEmail,
-    DuplicateUsername,
-    InvalidCredentials
-)
+from app.core.exceptions import DuplicateEmail, DuplicateUsername, InvalidCredentials
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
 @router.post("/register", status_code=201)
-async def register(
-    req: UserSignupRequest,
-    db: AsyncSession = Depends(get_db)
-):
+async def register(req: UserSignupRequest, db: AsyncSession = Depends(get_db)):
     """Register a new user"""
     try:
         service = AuthService(db)
         return await service.register(req)
     except (DuplicateEmail, DuplicateUsername) as e:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(e.detail)
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e.detail))
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(
-    req: UserLoginRequest,
-    db: AsyncSession = Depends(get_db)
-):
+async def login(req: UserLoginRequest, db: AsyncSession = Depends(get_db)):
     """Login user and return JWT token"""
     try:
         service = AuthService(db)
         return await service.login(req)
     except InvalidCredentials as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e.detail)
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e.detail))
 
 
 @router.post("/refresh-token", response_model=TokenResponse)
 async def refresh_token(
-    user_id: UUID = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    user_id: UUID = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     """Refresh JWT token"""
     service = AuthService(db)

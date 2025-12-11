@@ -19,12 +19,14 @@ from .base import (
     RefundRequestReason,
     RefundRequestStatus,
     SystemEventSeverity,
+    WebhookEventStatus,
 )
 from .user import User, UserCredentials
 from .credit import Credit, CreditTransaction
 from .video import Video, VideoJob, VideoDownload
 from .payment import Payment, PaymentTransaction, RefundRequest
 from .logging import AuditLog, SystemEvent, RateLimitLog
+from .webhook import WebhookEvent
 
 __all__ = [
     # Base classes
@@ -44,6 +46,7 @@ __all__ = [
     "RefundRequestReason",
     "RefundRequestStatus",
     "SystemEventSeverity",
+    "WebhookEventStatus",
     # Models
     "User",
     "UserCredentials",
@@ -58,4 +61,5 @@ __all__ = [
     "AuditLog",
     "SystemEvent",
     "RateLimitLog",
+    "WebhookEvent",
 ]

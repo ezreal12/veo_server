@@ -1,6 +1,5 @@
 """Unit tests for Video, VideoJob, and VideoDownload models."""
 
-import pytest
 from uuid import UUID, uuid4
 from datetime import datetime
 
@@ -10,7 +9,7 @@ from app.models.base import (
     VideoResolution,
     VideoStatus,
     VideoJobStatus,
-    VideoDownloadStatus
+    VideoDownloadStatus,
 )
 
 
@@ -36,7 +35,7 @@ class TestVideoModel:
             error_message=None,
             credit_cost=100,
             download_count=5,
-            view_count=10
+            view_count=10,
         )
 
         assert video.user_id == user_id
@@ -64,7 +63,7 @@ class TestVideoModel:
             title="Minimal Video",
             prompt="Test prompt",
             duration_seconds=10,
-            credit_cost=50
+            credit_cost=50,
         )
 
         assert video.user_id == user_id
@@ -81,7 +80,7 @@ class TestVideoModel:
             title="Default Test",
             prompt="Test prompt",
             duration_seconds=10,
-            credit_cost=50
+            credit_cost=50,
         )
 
         # Check defaults (these are applied at DB level, so may be None until saved)
@@ -115,11 +114,7 @@ class TestVideoModel:
         """Test that user_id is a valid UUID."""
         user_id = uuid4()
         video = Video(
-            user_id=user_id,
-            title="UUID Test",
-            prompt="Test",
-            duration_seconds=10,
-            credit_cost=50
+            user_id=user_id, title="UUID Test", prompt="Test", duration_seconds=10, credit_cost=50
         )
 
         assert isinstance(video.user_id, UUID)
@@ -133,14 +128,14 @@ class TestVideoModel:
             title="Timestamp Test",
             prompt="Test",
             duration_seconds=10,
-            credit_cost=50
+            credit_cost=50,
         )
 
         # BaseModel provides id, created_at, updated_at
         # In Python-only test, these may be None until DB insertion
-        assert hasattr(video, 'id')
-        assert hasattr(video, 'created_at')
-        assert hasattr(video, 'updated_at')
+        assert hasattr(video, "id")
+        assert hasattr(video, "created_at")
+        assert hasattr(video, "updated_at")
 
     def test_video_download_count_default_zero(self):
         """Test that download_count defaults to 0."""
@@ -150,7 +145,7 @@ class TestVideoModel:
             title="Download Count Test",
             prompt="Test",
             duration_seconds=10,
-            credit_cost=50
+            credit_cost=50,
         )
 
         assert video.download_count is None or video.download_count == 0
@@ -163,7 +158,7 @@ class TestVideoModel:
             title="View Count Test",
             prompt="Test",
             duration_seconds=10,
-            credit_cost=50
+            credit_cost=50,
         )
 
         assert video.view_count is None or video.view_count == 0
@@ -185,7 +180,7 @@ class TestVideoJobModel:
             completed_at=datetime.utcnow(),
             failure_reason=None,
             retry_count=0,
-            last_retry_at=None
+            last_retry_at=None,
         )
 
         assert video_job.video_id == video_id
@@ -202,10 +197,7 @@ class TestVideoJobModel:
     def test_video_job_creation_with_minimal_fields(self):
         """Test VideoJob model creation with only required fields."""
         video_id = uuid4()
-        video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="req_minimal"
-        )
+        video_job = VideoJob(video_id=video_id, veo_api_request_id="req_minimal")
 
         assert video_job.video_id == video_id
         assert video_job.veo_api_request_id == "req_minimal"
@@ -213,10 +205,7 @@ class TestVideoJobModel:
     def test_video_job_request_id_unique(self):
         """Test that veo_api_request_id is unique."""
         video_id = uuid4()
-        video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="unique_req_123"
-        )
+        video_job = VideoJob(video_id=video_id, veo_api_request_id="unique_req_123")
 
         # unique=True is set at DB level, just verify the field exists
         assert video_job.veo_api_request_id == "unique_req_123"
@@ -234,9 +223,7 @@ class TestVideoJobModel:
         """Test that progress_percentage is within valid range."""
         video_id = uuid4()
         video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="req_progress",
-            progress_percentage=50
+            video_id=video_id, veo_api_request_id="req_progress", progress_percentage=50
         )
 
         assert 0 <= video_job.progress_percentage <= 100
@@ -244,32 +231,23 @@ class TestVideoJobModel:
     def test_video_job_retry_count_default_zero(self):
         """Test that retry_count defaults to 0."""
         video_id = uuid4()
-        video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="req_retry"
-        )
+        video_job = VideoJob(video_id=video_id, veo_api_request_id="req_retry")
 
         assert video_job.retry_count is None or video_job.retry_count == 0
 
     def test_video_job_has_timestamps(self):
         """Test that VideoJob model has timestamp fields."""
         video_id = uuid4()
-        video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="req_timestamp"
-        )
+        video_job = VideoJob(video_id=video_id, veo_api_request_id="req_timestamp")
 
-        assert hasattr(video_job, 'id')
-        assert hasattr(video_job, 'created_at')
-        assert hasattr(video_job, 'updated_at')
+        assert hasattr(video_job, "id")
+        assert hasattr(video_job, "created_at")
+        assert hasattr(video_job, "updated_at")
 
     def test_video_job_video_id_is_uuid(self):
         """Test that video_id is a valid UUID."""
         video_id = uuid4()
-        video_job = VideoJob(
-            video_id=video_id,
-            veo_api_request_id="req_uuid"
-        )
+        video_job = VideoJob(video_id=video_id, veo_api_request_id="req_uuid")
 
         assert isinstance(video_job.video_id, UUID)
         assert video_job.video_id == video_id
@@ -291,7 +269,7 @@ class TestVideoDownloadModel:
             status=VideoDownloadStatus.COMPLETED,
             bytes_downloaded=1024000,
             completed_at=datetime.utcnow(),
-            download_duration_seconds=30
+            download_duration_seconds=30,
         )
 
         assert video_download.video_id == video_id
@@ -309,9 +287,7 @@ class TestVideoDownloadModel:
         video_id = uuid4()
         user_id = uuid4()
         video_download = VideoDownload(
-            video_id=video_id,
-            user_id=user_id,
-            download_url="https://example.com/video.mp4"
+            video_id=video_id, user_id=user_id, download_url="https://example.com/video.mp4"
         )
 
         assert video_download.video_id == video_id
@@ -330,9 +306,7 @@ class TestVideoDownloadModel:
         video_id = uuid4()
         user_id = uuid4()
         video_download = VideoDownload(
-            video_id=video_id,
-            user_id=user_id,
-            download_url="https://example.com/video.mp4"
+            video_id=video_id, user_id=user_id, download_url="https://example.com/video.mp4"
         )
 
         assert isinstance(video_download.video_id, UUID)
@@ -345,9 +319,7 @@ class TestVideoDownloadModel:
         video_id = uuid4()
         user_id = uuid4()
         video_download = VideoDownload(
-            video_id=video_id,
-            user_id=user_id,
-            download_url="https://example.com/video.mp4"
+            video_id=video_id, user_id=user_id, download_url="https://example.com/video.mp4"
         )
 
         assert video_download.bytes_downloaded is None or video_download.bytes_downloaded == 0
@@ -357,11 +329,9 @@ class TestVideoDownloadModel:
         video_id = uuid4()
         user_id = uuid4()
         video_download = VideoDownload(
-            video_id=video_id,
-            user_id=user_id,
-            download_url="https://example.com/video.mp4"
+            video_id=video_id, user_id=user_id, download_url="https://example.com/video.mp4"
         )
 
-        assert hasattr(video_download, 'id')
-        assert hasattr(video_download, 'created_at')
-        assert hasattr(video_download, 'updated_at')
+        assert hasattr(video_download, "id")
+        assert hasattr(video_download, "created_at")
+        assert hasattr(video_download, "updated_at")

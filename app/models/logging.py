@@ -35,6 +35,7 @@ class AuditLog(BaseModel):
         status: Action result (success or failure)
         error_message: Error details if status is failure
     """
+
     __tablename__ = "audit_logs"
 
     # User relationship
@@ -62,8 +63,8 @@ class AuditLog(BaseModel):
 
     def __init__(self, **kwargs):
         """Initialize AuditLog with default status."""
-        if 'status' not in kwargs:
-            kwargs['status'] = 'success'
+        if "status" not in kwargs:
+            kwargs["status"] = "success"
         super().__init__(**kwargs)
 
     # Relationships (TYPE_CHECKING)
@@ -97,6 +98,7 @@ class SystemEvent(BaseModel):
         resolved_at: When event was resolved
         resolution_notes: Notes on how event was resolved
     """
+
     __tablename__ = "system_events"
 
     # Event information
@@ -126,12 +128,12 @@ class SystemEvent(BaseModel):
 
     def __init__(self, **kwargs):
         """Initialize SystemEvent with defaults."""
-        if 'severity' not in kwargs:
-            kwargs['severity'] = SystemEventSeverity.INFO
-        if 'acknowledged' not in kwargs:
-            kwargs['acknowledged'] = False
-        if 'resolved' not in kwargs:
-            kwargs['resolved'] = False
+        if "severity" not in kwargs:
+            kwargs["severity"] = SystemEventSeverity.INFO
+        if "acknowledged" not in kwargs:
+            kwargs["acknowledged"] = False
+        if "resolved" not in kwargs:
+            kwargs["resolved"] = False
         super().__init__(**kwargs)
 
     # Relationships (TYPE_CHECKING)
@@ -143,7 +145,6 @@ class SystemEvent(BaseModel):
         Index("idx_system_events_created_at", "created_at"),
         Index("idx_system_events_status", "acknowledged"),
     )
-
 
 
 class RateLimitLog(BaseModel):
@@ -163,6 +164,7 @@ class RateLimitLog(BaseModel):
         limited: Whether the request was rate limited (rejected)
         retry_after_seconds: Seconds until client can retry (for 429 responses)
     """
+
     __tablename__ = "rate_limit_logs"
 
     # Client information
@@ -185,11 +187,10 @@ class RateLimitLog(BaseModel):
     # Relationships (TYPE_CHECKING)
     # user = relationship("User", foreign_keys=[user_id])
 
-
     def __init__(self, **kwargs):
         """Initialize RateLimitLog with defaults."""
-        if 'limited' not in kwargs:
-            kwargs['limited'] = False
+        if "limited" not in kwargs:
+            kwargs["limited"] = False
         super().__init__(**kwargs)
 
     __table_args__ = (

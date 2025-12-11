@@ -22,16 +22,11 @@ def get_logging_config() -> Dict[str, Any]:
         "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
-            "standard": {
-                "format": (
-                    "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-                )
-            },
+            "standard": {"format": ("%(asctime)s - %(name)s - %(levelname)s - %(message)s")},
             "json": {
                 "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
                 "fmt": (
-                    "%(asctime)s %(name)s %(levelname)s "
-                    "%(message)s %(pathname)s %(lineno)d"
+                    "%(asctime)s %(name)s %(levelname)s " "%(message)s %(pathname)s %(lineno)d"
                 ),
             },
         },

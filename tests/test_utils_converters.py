@@ -6,15 +6,12 @@ Type converter function tests.
 
 import pytest
 from uuid import UUID
-from datetime import datetime
 
 from app.utils.converters import (
     to_uuid,
     to_int,
-    to_str,
     to_bool,
     to_float,
-    to_datetime,
     to_list,
     to_dict,
 )

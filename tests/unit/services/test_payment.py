@@ -11,7 +11,7 @@ Tests:
 import pytest
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
-from uuid import uuid4, UUID
+from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,13 +22,9 @@ from app.schemas.payment import (
     PaymentResponse,
     RefundRequestCreate,
     RefundRequestResponse,
-    PaginatedPaymentResponse
+    PaginatedPaymentResponse,
 )
-from app.core.exceptions import (
-    PaymentNotFound,
-    PaymentProcessingError,
-    RefundRequestError
-)
+from app.core.exceptions import PaymentNotFound, PaymentProcessingError, RefundRequestError
 
 
 class TestPaymentServiceCreate:
@@ -40,18 +36,13 @@ class TestPaymentServiceCreate:
         service = PaymentService(db)
 
         # Mock Stripe API
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_test123",
-                status="requires_payment_method",
-                amount=9999,
-                currency="usd"
+                id="pi_test123", status="requires_payment_method", amount=9999, currency="usd"
             )
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("99.99"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("99.99"), credit_amount=1000, payment_method="credit_card"
             )
 
             result = await service.create_payment(user.id, req)
@@ -65,9 +56,7 @@ class TestPaymentServiceCreate:
         assert result.payment_method == "credit_card"
 
         # Verify DB record
-        db_payment = await db.execute(
-            select(Payment).where(Payment.user_id == user.id)
-        )
+        db_payment = await db.execute(select(Payment).where(Payment.user_id == user.id))
         db_payment = db_payment.scalar_one()
         assert db_payment.stripe_payment_intent_id == "pi_test123"
 
@@ -79,13 +68,11 @@ class TestPaymentServiceCreate:
         service = PaymentService(db)
 
         # Mock Stripe API to raise error
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.side_effect = stripe.error.StripeError("Card declined")
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("99.99"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("99.99"), credit_amount=1000, payment_method="credit_card"
             )
 
             with pytest.raises(PaymentProcessingError) as exc_info:
@@ -98,21 +85,16 @@ class TestPaymentServiceCreate:
         """결제 시 거래 기록이 생성되는지 확인"""
         service = PaymentService(db)
 
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_test456",
-                status="requires_payment_method",
-                amount=9999,
-                currency="usd"
+                id="pi_test456", status="requires_payment_method", amount=9999, currency="usd"
             )
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("99.99"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("99.99"), credit_amount=1000, payment_method="credit_card"
             )
 
-            result = await service.create_payment(user.id, req)
+            await service.create_payment(user.id, req)
 
         # Verify PaymentTransaction was created
         db_payment = await db.execute(
@@ -121,9 +103,7 @@ class TestPaymentServiceCreate:
         db_payment = db_payment.scalar_one()
 
         db_transaction = await db.execute(
-            select(PaymentTransaction).where(
-                PaymentTransaction.payment_id == db_payment.id
-            )
+            select(PaymentTransaction).where(PaymentTransaction.payment_id == db_payment.id)
         )
         db_transaction = db_transaction.scalar_one()
         assert db_transaction.stripe_transaction_id == "pi_test456"
@@ -140,18 +120,13 @@ class TestPaymentServiceGet:
         service = PaymentService(db)
 
         # Create payment first
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_get123",
-                status="requires_payment_method",
-                amount=5000,
-                currency="usd"
+                id="pi_get123", status="requires_payment_method", amount=5000, currency="usd"
             )
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("50.00"),
-                credit_amount=500,
-                payment_method="credit_card"
+                amount_usd=Decimal("50.00"), credit_amount=500, payment_method="credit_card"
             )
             created = await service.create_payment(user.id, req)
 
@@ -183,32 +158,22 @@ class TestPaymentServiceList:
         service = PaymentService(db)
 
         # Create 2 payments
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_list1",
-                status="requires_payment_method",
-                amount=5000,
-                currency="usd"
+                id="pi_list1", status="requires_payment_method", amount=5000, currency="usd"
             )
 
             req1 = PaymentCreateRequest(
-                amount_usd=Decimal("50.00"),
-                credit_amount=500,
-                payment_method="credit_card"
+                amount_usd=Decimal("50.00"), credit_amount=500, payment_method="credit_card"
             )
             await service.create_payment(user.id, req1)
 
             mock_stripe.return_value = MagicMock(
-                id="pi_list2",
-                status="requires_payment_method",
-                amount=10000,
-                currency="usd"
+                id="pi_list2", status="requires_payment_method", amount=10000, currency="usd"
             )
 
             req2 = PaymentCreateRequest(
-                amount_usd=Decimal("100.00"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("100.00"), credit_amount=1000, payment_method="credit_card"
             )
             await service.create_payment(user.id, req2)
 
@@ -228,19 +193,14 @@ class TestPaymentServiceList:
         service = PaymentService(db)
 
         # Create 3 payments
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             for i in range(3):
                 mock_stripe.return_value = MagicMock(
-                    id=f"pi_page{i}",
-                    status="requires_payment_method",
-                    amount=5000,
-                    currency="usd"
+                    id=f"pi_page{i}", status="requires_payment_method", amount=5000, currency="usd"
                 )
 
                 req = PaymentCreateRequest(
-                    amount_usd=Decimal("50.00"),
-                    credit_amount=500,
-                    payment_method="credit_card"
+                    amount_usd=Decimal("50.00"), credit_amount=500, payment_method="credit_card"
                 )
                 await service.create_payment(user.id, req)
 
@@ -266,18 +226,13 @@ class TestPaymentServiceRefund:
         service = PaymentService(db)
 
         # Create payment first
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_refund123",
-                status="requires_payment_method",
-                amount=10000,
-                currency="usd"
+                id="pi_refund123", status="requires_payment_method", amount=10000, currency="usd"
             )
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("100.00"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("100.00"), credit_amount=1000, payment_method="credit_card"
             )
             payment = await service.create_payment(user.id, req)
 
@@ -286,7 +241,7 @@ class TestPaymentServiceRefund:
             payment_id=payment.id,
             requested_amount_usd=Decimal("50.00"),
             reason="technical_issue",
-            description="Video generation failed"
+            description="Video generation failed",
         )
 
         result = await service.request_refund(user.id, refund_req)
@@ -311,34 +266,25 @@ class TestPaymentServiceRefund:
         service = PaymentService(db)
 
         # Create payment
-        with patch('stripe.PaymentIntent.create') as mock_stripe:
+        with patch("stripe.PaymentIntent.create") as mock_stripe:
             mock_stripe.return_value = MagicMock(
-                id="pi_refunded",
-                status="requires_payment_method",
-                amount=10000,
-                currency="usd"
+                id="pi_refunded", status="requires_payment_method", amount=10000, currency="usd"
             )
 
             req = PaymentCreateRequest(
-                amount_usd=Decimal("100.00"),
-                credit_amount=1000,
-                payment_method="credit_card"
+                amount_usd=Decimal("100.00"), credit_amount=1000, payment_method="credit_card"
             )
             payment = await service.create_payment(user.id, req)
 
         # Manually set payment status to refunded
-        db_payment = await db.execute(
-            select(Payment).where(Payment.id == payment.id)
-        )
+        db_payment = await db.execute(select(Payment).where(Payment.id == payment.id))
         db_payment = db_payment.scalar_one()
         db_payment.status = "refunded"
         await db.commit()
 
         # Try to request refund
         refund_req = RefundRequestCreate(
-            payment_id=payment.id,
-            requested_amount_usd=Decimal("50.00"),
-            reason="technical_issue"
+            payment_id=payment.id, requested_amount_usd=Decimal("50.00"), reason="technical_issue"
         )
 
         with pytest.raises(RefundRequestError) as exc_info:
@@ -356,7 +302,7 @@ class TestPaymentServiceRefund:
         refund_req = RefundRequestCreate(
             payment_id=non_existent_payment_id,
             requested_amount_usd=Decimal("50.00"),
-            reason="technical_issue"
+            reason="technical_issue",
         )
 
         with pytest.raises(PaymentNotFound):

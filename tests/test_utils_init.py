@@ -20,6 +20,7 @@ class TestUtilsModuleExports:
         Then: constants are available
         """
         from app.utils import USER_ROLES, VIDEO_MODELS, PAYMENT_STATUSES
+
         assert USER_ROLES is not None
         assert VIDEO_MODELS is not None
         assert PAYMENT_STATUSES is not None
@@ -37,6 +38,7 @@ class TestUtilsModuleExports:
             validate_password,
             validate_username,
         )
+
         assert validate_email is not None
         assert validate_password is not None
         assert validate_username is not None
@@ -56,6 +58,7 @@ class TestUtilsModuleExports:
             to_bool,
             to_dict,
         )
+
         assert to_uuid is not None
         assert to_int is not None
         assert to_str is not None
@@ -80,6 +83,7 @@ class TestUtilsModuleExports:
             safe_get,
             merge_dicts,
         )
+
         assert generate_uuid is not None
         assert generate_random_string is not None
         assert hash_string is not None

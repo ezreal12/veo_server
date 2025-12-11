@@ -2,7 +2,6 @@
 
 import pytest
 from datetime import datetime
-from typing import List
 from pydantic import BaseModel, ValidationError
 
 from app.schemas.common import PaginatedResponse, ErrorResponse
@@ -10,6 +9,7 @@ from app.schemas.common import PaginatedResponse, ErrorResponse
 
 class SimpleItem(BaseModel):
     """Simple item model for testing pagination."""
+
     id: int
     name: str
 
@@ -140,6 +140,7 @@ class TestPaginatedResponse:
 
     def test_generic_type_safety(self):
         """Different item types should work with the generic."""
+
         class OtherItem(BaseModel):
             value: str
 

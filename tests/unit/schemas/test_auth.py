@@ -11,7 +11,7 @@ class TestUserSignupRequest:
             "username": "testuser",
             "password": "SecurePass123!",
             "first_name": "Test",
-            "last_name": "User"
+            "last_name": "User",
         }
         schema = UserSignupRequest(**data)
         assert schema.email == "user@example.com"
@@ -19,21 +19,13 @@ class TestUserSignupRequest:
 
     def test_invalid_email(self):
         """이메일 형식 검증"""
-        data = {
-            "email": "invalid-email",
-            "username": "testuser",
-            "password": "SecurePass123!"
-        }
+        data = {"email": "invalid-email", "username": "testuser", "password": "SecurePass123!"}
         with pytest.raises(ValidationError):
             UserSignupRequest(**data)
 
     def test_password_minimum_length(self):
         """비밀번호 최소 길이 검증"""
-        data = {
-            "email": "user@example.com",
-            "username": "testuser",
-            "password": "short"
-        }
+        data = {"email": "user@example.com", "username": "testuser", "password": "short"}
         with pytest.raises(ValidationError):
             UserSignupRequest(**data)
 
@@ -46,19 +38,13 @@ class TestUserSignupRequest:
 class TestUserLoginRequest:
     def test_valid_login_request(self):
         """유효한 로그인 요청"""
-        data = {
-            "email": "user@example.com",
-            "password": "Password123!"
-        }
+        data = {"email": "user@example.com", "password": "Password123!"}
         schema = UserLoginRequest(**data)
         assert schema.email == "user@example.com"
 
     def test_invalid_email_format(self):
         """잘못된 이메일 형식"""
-        data = {
-            "email": "not-an-email",
-            "password": "Password123!"
-        }
+        data = {"email": "not-an-email", "password": "Password123!"}
         with pytest.raises(ValidationError):
             UserLoginRequest(**data)
 
@@ -70,7 +56,7 @@ class TestTokenResponse:
             "access_token": "eyJhbGciOiJIUzI1NiIs...",
             "token_type": "bearer",
             "expires_in": 3600,
-            "user_id": "550e8400-e29b-41d4-a716-446655440000"
+            "user_id": "550e8400-e29b-41d4-a716-446655440000",
         }
         schema = TokenResponse(**data)
         assert schema.token_type == "bearer"
@@ -81,7 +67,7 @@ class TestTokenResponse:
             "access_token": "token123",
             "token_type": "invalid",
             "expires_in": 3600,
-            "user_id": "550e8400-e29b-41d4-a716-446655440000"
+            "user_id": "550e8400-e29b-41d4-a716-446655440000",
         }
         with pytest.raises(ValidationError):
             TokenResponse(**data)

@@ -84,10 +84,7 @@ class TestHelperIntegration:
         When: merging and accessing
         Then: operations work correctly
         """
-        user_data = {
-            "id": "123",
-            "profile": {"name": "John", "age": 30}
-        }
+        user_data = {"id": "123", "profile": {"name": "John", "age": 30}}
         extra_data = {"role": "admin", "status": "active"}
 
         merged = merge_dicts(user_data, extra_data)
@@ -143,6 +140,7 @@ class TestSecurityIntegration:
         assert validate_password(password) is True
 
         from app.core.security import hash_password, verify_password
+
         hashed = hash_password(password)
 
         assert verify_password(password, hashed) is True
@@ -158,6 +156,7 @@ class TestSecurityIntegration:
         user_id = generate_uuid()
 
         from app.core.security import create_access_token, verify_token
+
         token = create_access_token(user_id)
 
         payload = verify_token(token)

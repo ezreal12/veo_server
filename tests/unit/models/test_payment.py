@@ -1,6 +1,5 @@
 """Unit tests for Payment, PaymentTransaction, and RefundRequest models."""
 
-import pytest
 from uuid import UUID, uuid4
 from datetime import datetime
 from decimal import Decimal
@@ -31,7 +30,7 @@ class TestPaymentModel:
             failure_reason="Test failure",
             refund_amount_usd=Decimal("10.00"),
             refund_reason="User request",
-            refunded_at=refunded_time
+            refunded_at=refunded_time,
         )
 
         assert payment.user_id == user_id
@@ -56,7 +55,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("49.99"),
             credit_amount=5000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         assert payment.user_id == user_id
@@ -79,7 +78,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         # Default status should be PENDING
@@ -94,14 +93,19 @@ class TestPaymentModel:
         user_id = uuid4()
 
         # Test all PaymentStatus enum values
-        for status in [PaymentStatus.PENDING, PaymentStatus.COMPLETED, PaymentStatus.FAILED,
-                       PaymentStatus.REFUNDED, PaymentStatus.CANCELED]:
+        for status in [
+            PaymentStatus.PENDING,
+            PaymentStatus.COMPLETED,
+            PaymentStatus.FAILED,
+            PaymentStatus.REFUNDED,
+            PaymentStatus.CANCELED,
+        ]:
             payment = Payment(
                 user_id=user_id,
                 amount_usd=Decimal("99.99"),
                 credit_amount=10000,
                 payment_method="credit_card",
-                status=status
+                status=status,
             )
             assert payment.status == status
 
@@ -114,7 +118,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         assert isinstance(user_id, UUID)
@@ -132,7 +136,7 @@ class TestPaymentModel:
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
             payment_method="credit_card",
-            stripe_payment_intent_id="pi_unique123"
+            stripe_payment_intent_id="pi_unique123",
         )
         assert payment1.stripe_payment_intent_id == "pi_unique123"
 
@@ -141,7 +145,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
         assert payment2.stripe_payment_intent_id is None
 
@@ -154,7 +158,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         # Default should be 0 or None (DB default)
@@ -169,7 +173,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         # amount_usd should be Decimal
@@ -185,7 +189,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         assert hasattr(payment, "created_at")
@@ -200,7 +204,7 @@ class TestPaymentModel:
             user_id=user_id,
             amount_usd=Decimal("99.99"),
             credit_amount=10000,
-            payment_method="credit_card"
+            payment_method="credit_card",
         )
 
         assert payment.completed_at is None
@@ -225,7 +229,7 @@ class TestPaymentTransactionModel:
             amount_usd=Decimal("99.99"),
             status="succeeded",
             stripe_response='{"id": "txn_test123", "status": "succeeded"}',
-            processed_at=processed_time
+            processed_at=processed_time,
         )
 
         assert transaction.payment_id == payment_id
@@ -248,7 +252,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_minimal123",
             transaction_type="charge",
             amount_usd=Decimal("49.99"),
-            status="pending"
+            status="pending",
         )
 
         assert transaction.payment_id == payment_id
@@ -271,7 +275,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_unique123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="succeeded"
+            status="succeeded",
         )
 
         assert transaction.stripe_transaction_id == "txn_unique123"
@@ -289,7 +293,7 @@ class TestPaymentTransactionModel:
                 stripe_transaction_id=f"txn_{txn_type}_123",
                 transaction_type=txn_type,
                 amount_usd=Decimal("99.99"),
-                status="succeeded"
+                status="succeeded",
             )
             assert transaction.transaction_type == txn_type
 
@@ -306,7 +310,7 @@ class TestPaymentTransactionModel:
                 stripe_transaction_id=f"txn_{status}_123",
                 transaction_type="charge",
                 amount_usd=Decimal("99.99"),
-                status=status
+                status=status,
             )
             assert transaction.status == status
 
@@ -320,7 +324,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_numeric123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="succeeded"
+            status="succeeded",
         )
 
         assert isinstance(transaction.amount_usd, Decimal)
@@ -336,7 +340,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_timestamp123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="succeeded"
+            status="succeeded",
         )
 
         assert hasattr(transaction, "created_at")
@@ -352,7 +356,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_uuid123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="succeeded"
+            status="succeeded",
         )
 
         assert isinstance(payment_id, UUID)
@@ -368,7 +372,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_optional123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="succeeded"
+            status="succeeded",
         )
 
         assert transaction.stripe_customer_id is None
@@ -383,7 +387,7 @@ class TestPaymentTransactionModel:
             stripe_transaction_id="txn_processedopt123",
             transaction_type="charge",
             amount_usd=Decimal("99.99"),
-            status="pending"
+            status="pending",
         )
 
         assert transaction.processed_at is None
@@ -414,7 +418,7 @@ class TestRefundRequestModel:
             reviewed_at=reviewed_time,
             review_notes="Approved with partial refund",
             completed_at=completed_time,
-            transaction_id="refund_txn123"
+            transaction_id="refund_txn123",
         )
 
         assert refund_request.payment_id == payment_id
@@ -441,7 +445,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("30.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert refund_request.payment_id == payment_id
@@ -464,13 +468,16 @@ class TestRefundRequestModel:
         user_id = uuid4()
 
         # Test all RefundRequestReason enum values
-        for reason in [RefundRequestReason.TECHNICAL_ISSUE, RefundRequestReason.USER_REQUEST,
-                       RefundRequestReason.OTHER]:
+        for reason in [
+            RefundRequestReason.TECHNICAL_ISSUE,
+            RefundRequestReason.USER_REQUEST,
+            RefundRequestReason.OTHER,
+        ]:
             refund_request = RefundRequest(
                 payment_id=payment_id,
                 user_id=user_id,
                 requested_amount_usd=Decimal("50.00"),
-                reason=reason
+                reason=reason,
             )
             assert refund_request.reason == reason
 
@@ -482,15 +489,19 @@ class TestRefundRequestModel:
         user_id = uuid4()
 
         # Test all RefundRequestStatus enum values
-        for status in [RefundRequestStatus.PENDING, RefundRequestStatus.APPROVED,
-                       RefundRequestStatus.REJECTED, RefundRequestStatus.COMPLETED,
-                       RefundRequestStatus.FAILED]:
+        for status in [
+            RefundRequestStatus.PENDING,
+            RefundRequestStatus.APPROVED,
+            RefundRequestStatus.REJECTED,
+            RefundRequestStatus.COMPLETED,
+            RefundRequestStatus.FAILED,
+        ]:
             refund_request = RefundRequest(
                 payment_id=payment_id,
                 user_id=user_id,
                 requested_amount_usd=Decimal("50.00"),
                 reason=RefundRequestReason.USER_REQUEST,
-                status=status
+                status=status,
             )
             assert refund_request.status == status
 
@@ -505,7 +516,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert isinstance(user_id, UUID)
@@ -522,7 +533,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert isinstance(payment_id, UUID)
@@ -539,7 +550,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         # Default status should be PENDING
@@ -556,7 +567,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert refund_request.approved_amount_usd is None
@@ -572,7 +583,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert hasattr(refund_request, "created_at")
@@ -589,7 +600,7 @@ class TestRefundRequestModel:
             payment_id=payment_id,
             user_id=user_id,
             requested_amount_usd=Decimal("50.00"),
-            reason=RefundRequestReason.USER_REQUEST
+            reason=RefundRequestReason.USER_REQUEST,
         )
 
         assert refund_request.reviewed_by_admin_id is None

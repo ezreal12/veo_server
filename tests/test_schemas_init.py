@@ -20,7 +20,7 @@ class TestSchemasModuleExports:
         Then: import succeeds
         """
         try:
-            import app.schemas
+            pass
         except ImportError:
             pytest.fail("Cannot import app.schemas module")
 
@@ -33,4 +33,5 @@ class TestSchemasModuleExports:
         Then: __all__ attribute exists
         """
         import app.schemas
+
         assert hasattr(app.schemas, "__all__")

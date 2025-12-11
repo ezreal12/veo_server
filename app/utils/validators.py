@@ -5,7 +5,6 @@ VEO Server - Validators
 """
 
 import re
-from typing import Optional
 
 from app.utils.constants import (
     EMAIL_PATTERN,
@@ -147,6 +146,7 @@ def validate_video_duration(duration: int) -> bool:
         raise TypeError("Duration must be an integer")
 
     from app.utils.constants import VIDEO_DURATION_MIN, VIDEO_DURATION_MAX
+
     return VIDEO_DURATION_MIN <= duration <= VIDEO_DURATION_MAX
 
 

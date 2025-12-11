@@ -117,6 +117,7 @@ class TestJWTTokens:
     def test_verify_token_raises_on_invalid_token(self):
         """Test verify_token raises exception for invalid token."""
         from jose import JWTError
+
         invalid_token = "invalid.jwt.token"
         with pytest.raises(JWTError):
             verify_token(invalid_token)
@@ -124,10 +125,10 @@ class TestJWTTokens:
     def test_verify_token_raises_on_expired_token(self):
         """Test verify_token raises exception for expired token."""
         from app.core.exceptions import TokenExpired
+
         user_id = uuid4()
         expired_token = create_access_token(
-            user_id=str(user_id),
-            expires_delta=timedelta(seconds=-1)
+            user_id=str(user_id), expires_delta=timedelta(seconds=-1)
         )
         with pytest.raises(TokenExpired):
             verify_token(expired_token)
@@ -144,6 +145,7 @@ class TestJWTTokens:
     def test_get_user_id_from_token_raises_on_invalid_token(self):
         """Test extracting user_id from invalid token raises exception."""
         from jose import JWTError
+
         with pytest.raises(JWTError):
             verify_token("invalid.token")
 

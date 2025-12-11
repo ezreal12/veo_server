@@ -44,9 +44,7 @@ class CreditService:
         Raises:
             CreditNotFound: 크레딧 계정이 존재하지 않음
         """
-        result = await self.db.execute(
-            select(Credit).where(Credit.user_id == user_id)
-        )
+        result = await self.db.execute(select(Credit).where(Credit.user_id == user_id))
         credit = result.scalar_one_or_none()
 
         if credit is None:
@@ -92,9 +90,7 @@ class CreditService:
 
         # Pessimistic Locking: SELECT FOR UPDATE
         result = await self.db.execute(
-            select(Credit)
-            .where(Credit.user_id == user_id)
-            .with_for_update()  # 행 레벨 잠금
+            select(Credit).where(Credit.user_id == user_id).with_for_update()  # 행 레벨 잠금
         )
         credit = result.scalar_one_or_none()
 
@@ -167,9 +163,7 @@ class CreditService:
 
         # Pessimistic Locking: SELECT FOR UPDATE
         result = await self.db.execute(
-            select(Credit)
-            .where(Credit.user_id == user_id)
-            .with_for_update()  # 행 레벨 잠금
+            select(Credit).where(Credit.user_id == user_id).with_for_update()  # 행 레벨 잠금
         )
         credit = result.scalar_one_or_none()
 

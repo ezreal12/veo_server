@@ -52,9 +52,7 @@ class TestCreditServiceDeduction:
         service = CreditService(db)
 
         # 크레딧 초기값 설정
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()
@@ -71,9 +69,7 @@ class TestCreditServiceDeduction:
         service = CreditService(db)
 
         # 크레딧 낮게 설정
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 50
         await db.commit()
@@ -86,9 +82,7 @@ class TestCreditServiceDeduction:
         """차감 후 거래 기록 생성"""
         service = CreditService(db)
 
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()
@@ -98,8 +92,7 @@ class TestCreditServiceDeduction:
         # 거래 기록 확인
         result = await db.execute(
             select(CreditTransaction).where(
-                CreditTransaction.user_id == user.id,
-                CreditTransaction.transaction_type == "deduct"
+                CreditTransaction.user_id == user.id, CreditTransaction.transaction_type == "deduct"
             )
         )
         transaction = result.scalar_one()
@@ -112,15 +105,13 @@ class TestCreditServiceDeduction:
         service = CreditService(db)
 
         # 크레딧 초기값 설정
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()
 
         # 두 번의 차감이 순차적으로 처리되어야 함
-        result1 = await service.deduct_credits(user.id, 100)
+        await service.deduct_credits(user.id, 100)
         result2 = await service.deduct_credits(user.id, 200)
 
         # 최종 잔액 확인
@@ -133,9 +124,7 @@ class TestCreditServiceDeduction:
         service = CreditService(db)
 
         # 크레딧 설정
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()
@@ -150,9 +139,7 @@ class TestCreditServiceDeduction:
         service = CreditService(db)
 
         # 크레딧 설정
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()
@@ -170,9 +157,7 @@ class TestCreditServiceRefund:
         """크레딧 환급"""
         service = CreditService(db)
 
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         initial_balance = credit.current_balance
 
@@ -191,9 +176,7 @@ class TestCreditServiceHistory:
         service = CreditService(db)
 
         # 몇 가지 거래 추가
-        credit = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        credit = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = credit.scalar_one()
         credit.current_balance = 1000
         await db.commit()

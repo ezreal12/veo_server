@@ -5,11 +5,11 @@ This module provides:
 - BaseModel: Abstract base class with UUID id and timestamps
 - All enum types used across models
 """
-from datetime import datetime
 from enum import Enum
 from uuid import UUID, uuid4
 
 from sqlalchemy import Column, DateTime, func, TypeDecorator, CHAR
+
 # UUID imported from base.GUID
 from sqlalchemy.orm import declarative_base
 
@@ -22,11 +22,12 @@ class GUID(TypeDecorator):
 
     Uses PostgreSQL's UUID type, otherwise uses CHAR(36) for SQLite compatibility.
     """
+
     impl = CHAR
     cache_ok = True
 
     def load_dialect_impl(self, dialect):
-        if dialect.name == 'postgresql':
+        if dialect.name == "postgresql":
             return dialect.type_descriptor(GUID)
         else:
             return dialect.type_descriptor(CHAR(36))
@@ -34,7 +35,7 @@ class GUID(TypeDecorator):
     def process_bind_param(self, value, dialect):
         if value is None:
             return value
-        elif dialect.name == 'postgresql':
+        elif dialect.name == "postgresql":
             return str(value) if not isinstance(value, UUID) else value
         else:
             return str(value) if not isinstance(value, str) else value
@@ -56,19 +57,13 @@ class BaseModel(Base):
     - Automatic timestamps (created_at, updated_at)
     - UTC timezone support
     """
+
     __abstract__ = True
 
     id = Column(GUID, primary_key=True, default=uuid4)
-    created_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -76,8 +71,10 @@ class BaseModel(Base):
 # Enum Types
 # ============================================================================
 
+
 class UserRole(str, Enum):
     """User role enumeration."""
+
     USER = "user"
     PREMIUM = "premium"
     ADMIN = "admin"
@@ -85,6 +82,7 @@ class UserRole(str, Enum):
 
 class UserStatus(str, Enum):
     """User account status enumeration."""
+
     ACTIVE = "active"
     INACTIVE = "inactive"
     SUSPENDED = "suspended"
@@ -93,6 +91,7 @@ class UserStatus(str, Enum):
 
 class VideoModel(str, Enum):
     """Video generation model enumeration."""
+
     VEO_2 = "veo-2"
     VEO_1 = "veo-1"
     SORA = "sora"
@@ -100,6 +99,7 @@ class VideoModel(str, Enum):
 
 class VideoResolution(str, Enum):
     """Video resolution enumeration."""
+
     P720 = "720p"
     P1080 = "1080p"
     P4K = "4k"
@@ -107,6 +107,7 @@ class VideoResolution(str, Enum):
 
 class VideoJobStatus(str, Enum):
     """Video job status enumeration."""
+
     PENDING = "pending"
     QUEUED = "queued"
     PROCESSING = "processing"
@@ -118,6 +119,7 @@ class VideoJobStatus(str, Enum):
 
 class VideoStatus(str, Enum):
     """Video status enumeration."""
+
     PENDING = "pending"
     QUEUED = "queued"
     PROCESSING = "processing"
@@ -128,6 +130,7 @@ class VideoStatus(str, Enum):
 
 class VideoDownloadStatus(str, Enum):
     """Video download status enumeration."""
+
     REQUESTED = "requested"
     DOWNLOADING = "downloading"
     COMPLETED = "completed"
@@ -136,6 +139,7 @@ class VideoDownloadStatus(str, Enum):
 
 class PaymentStatus(str, Enum):
     """Payment status enumeration."""
+
     PENDING = "pending"
     COMPLETED = "completed"
     FAILED = "failed"
@@ -145,6 +149,7 @@ class PaymentStatus(str, Enum):
 
 class CreditTransactionType(str, Enum):
     """Credit transaction type enumeration."""
+
     CHARGE = "charge"
     DEDUCT = "deduct"
     REFUND = "refund"
@@ -157,6 +162,7 @@ class CreditTransactionType(str, Enum):
 
 class AuditAction(str, Enum):
     """Audit log action enumeration."""
+
     LOGIN = "login"
     LOGOUT = "logout"
     CREDIT_DEDUCT = "credit_deduct"
@@ -168,6 +174,7 @@ class AuditAction(str, Enum):
 
 class RefundRequestReason(str, Enum):
     """Refund request reason enumeration."""
+
     TECHNICAL_ISSUE = "technical_issue"
     USER_REQUEST = "user_request"
     OTHER = "other"
@@ -175,6 +182,7 @@ class RefundRequestReason(str, Enum):
 
 class RefundRequestStatus(str, Enum):
     """Refund request status enumeration."""
+
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
@@ -184,7 +192,17 @@ class RefundRequestStatus(str, Enum):
 
 class SystemEventSeverity(str, Enum):
     """System event severity enumeration."""
+
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
     CRITICAL = "critical"
+
+
+class WebhookEventStatus(str, Enum):
+    """Webhook event processing status enumeration."""
+
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    FAILED = "failed"

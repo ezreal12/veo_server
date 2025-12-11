@@ -3,10 +3,6 @@ Authentication endpoint tests.
 Tests: register, login, refresh-token
 """
 
-import pytest
-import json
-from uuid import UUID
-
 
 class TestAuthRegister:
     """Test user registration endpoint"""
@@ -20,8 +16,8 @@ class TestAuthRegister:
                 "username": "newuser",
                 "password": "SecurePassword123!",
                 "first_name": "John",
-                "last_name": "Doe"
-            }
+                "last_name": "Doe",
+            },
         )
 
         assert response.status_code == 201
@@ -39,15 +35,17 @@ class TestAuthRegister:
             json={
                 "email": test_user.email,  # Duplicate
                 "username": "different_user",
-                "password": "SecurePassword123!"
-            }
+                "password": "SecurePassword123!",
+            },
         )
 
         assert response.status_code == 409
         data = response.json()
         assert data["status_code"] == 409
-        assert ("already exists" in data["message"].lower() or
-                "already registered" in data["message"].lower())
+        assert (
+            "already exists" in data["message"].lower()
+            or "already registered" in data["message"].lower()
+        )
 
     def test_register_duplicate_username(self, client, test_user):
         """Test registration with duplicate username fails"""
@@ -56,8 +54,8 @@ class TestAuthRegister:
             json={
                 "email": "different@example.com",
                 "username": test_user.username,  # Duplicate
-                "password": "SecurePassword123!"
-            }
+                "password": "SecurePassword123!",
+            },
         )
 
         assert response.status_code == 409
@@ -71,8 +69,8 @@ class TestAuthRegister:
             json={
                 "email": "invalid-email",  # Invalid
                 "username": "testuser",
-                "password": "SecurePassword123!"
-            }
+                "password": "SecurePassword123!",
+            },
         )
 
         assert response.status_code == 422
@@ -84,8 +82,8 @@ class TestAuthRegister:
             json={
                 "email": "test@example.com",
                 "username": "testuser",
-                "password": "weak"  # Less than 8 chars
-            }
+                "password": "weak",  # Less than 8 chars
+            },
         )
 
         assert response.status_code == 422
@@ -100,9 +98,7 @@ class TestAuthLogin:
             "/api/v1/auth/login",
             json={
                 "email": test_user.email,
-                "password": "TestPassword123!"
-            }
-        )
+                "password": "TestPassword123!"})
 
         assert response.status_code == 200
         data = response.json()
@@ -116,8 +112,7 @@ class TestAuthLogin:
             "/api/v1/auth/login",
             json={
                 "email": "nonexistent@example.com",
-                "password": "SomePassword123!"
-            }
+                "password": "SomePassword123!"},
         )
 
         assert response.status_code == 401
@@ -131,8 +126,8 @@ class TestAuthLogin:
             "/api/v1/auth/login",
             json={
                 "email": test_user.email,
-                "password": "WrongPassword123!"  # Wrong password
-            }
+                "password": "WrongPassword123!"},
+            # Wrong password
         )
 
         assert response.status_code == 401
@@ -150,17 +145,15 @@ class TestAuthRefreshToken:
             "/api/v1/auth/login",
             json={
                 "email": test_user.email,
-                "password": "TestPassword123!"
-            }
-        )
+                "password": "TestPassword123!"})
 
         token = login_response.json()["access_token"]
 
         # Then refresh
         response = client.post(
             "/api/v1/auth/refresh-token",
-            headers={"Authorization": f"Bearer {token}"}
-        )
+            headers={
+                "Authorization": f"Bearer {token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -171,8 +164,8 @@ class TestAuthRefreshToken:
         """Test refresh with invalid token"""
         response = client.post(
             "/api/v1/auth/refresh-token",
-            headers={"Authorization": "Bearer invalid.token.here"}
-        )
+            headers={
+                "Authorization": "Bearer invalid.token.here"})
 
         assert response.status_code == 401
         data = response.json()

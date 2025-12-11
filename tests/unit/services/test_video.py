@@ -8,8 +8,8 @@ Tests cover:
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4, UUID
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -27,18 +27,25 @@ class TestVideoServiceCreate:
     async def test_create_video_valid(self, db: AsyncSession, user):
         """Valid video creation with credit deduction"""
         # Setup: Give user enough credits
-        result = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        result = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = result.scalar_one()
         credit.current_balance = 10000
         await db.commit()
 
-        # Mock CreditService.deduct_credits
-        with patch("app.services.video.CreditService") as mock_credit_service:
+        # Mock CreditService.deduct_credits and GoogleVeoClient
+        with patch("app.services.video.CreditService") as mock_credit_service, patch(
+            "app.services.video.GoogleVeoClient"
+        ) as mock_veo_client:
             mock_instance = AsyncMock()
             mock_instance.deduct_credits = AsyncMock()
             mock_credit_service.return_value = mock_instance
+
+            # Mock GoogleVeoClient
+            mock_veo_instance = AsyncMock()
+            mock_veo_instance.generate_video = AsyncMock(
+                return_value={"request_id": "req_123", "status": "pending"}
+            )
+            mock_veo_client.return_value = mock_veo_instance
 
             service = VideoService(db)
             req = VideoCreateRequest(
@@ -46,7 +53,7 @@ class TestVideoServiceCreate:
                 prompt="A beautiful sunset over the ocean",
                 model=VideoModel.VEO_2,
                 resolution=VideoResolution.P720,
-                credit_cost=1000
+                credit_cost=1000,
             )
 
             result = await service.create_video(user.id, req)
@@ -58,25 +65,20 @@ class TestVideoServiceCreate:
             assert result.prompt == "A beautiful sunset over the ocean"
             assert result.model == VideoModel.VEO_2
             assert result.resolution == VideoResolution.P720
-            assert result.status == VideoStatus.PENDING
+            assert result.status == VideoStatus.QUEUED  # Changed to QUEUED after Veo submission
             assert result.credit_cost == 1000
             assert result.s3_key is None
 
             # Verify credit deduction was called
             mock_instance.deduct_credits.assert_called_once_with(
-                user_id=user.id,
-                amount=1000,
-                reason="Video creation",
-                reference_type="video"
+                user_id=user.id, amount=1000, reason="Video creation", reference_type="video"
             )
 
     @pytest.mark.asyncio
     async def test_create_video_insufficient_credits(self, db: AsyncSession, user):
         """Video creation fails with insufficient credits"""
         # Setup: Give user low credits
-        result = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        result = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = result.scalar_one()
         credit.current_balance = 500
         await db.commit()
@@ -95,7 +97,7 @@ class TestVideoServiceCreate:
                 prompt="A beautiful sunset",
                 model=VideoModel.VEO_2,
                 resolution=VideoResolution.P720,
-                credit_cost=1000
+                credit_cost=1000,
             )
 
             with pytest.raises(InsufficientCredit):
@@ -105,18 +107,25 @@ class TestVideoServiceCreate:
     async def test_create_video_transaction_recorded(self, db: AsyncSession, user):
         """Video creation records transaction in database"""
         # Setup credits
-        result = await db.execute(
-            select(Credit).where(Credit.user_id == user.id)
-        )
+        result = await db.execute(select(Credit).where(Credit.user_id == user.id))
         credit = result.scalar_one()
         credit.current_balance = 10000
         await db.commit()
 
-        # Mock CreditService
-        with patch("app.services.video.CreditService") as mock_credit_service:
+        # Mock CreditService and GoogleVeoClient
+        with patch("app.services.video.CreditService") as mock_credit_service, patch(
+            "app.services.video.GoogleVeoClient"
+        ) as mock_veo_client:
             mock_instance = AsyncMock()
             mock_instance.deduct_credits = AsyncMock()
             mock_credit_service.return_value = mock_instance
+
+            # Mock GoogleVeoClient
+            mock_veo_instance = AsyncMock()
+            mock_veo_instance.generate_video = AsyncMock(
+                return_value={"request_id": "req_456", "status": "pending"}
+            )
+            mock_veo_client.return_value = mock_veo_instance
 
             service = VideoService(db)
             req = VideoCreateRequest(
@@ -124,18 +133,16 @@ class TestVideoServiceCreate:
                 prompt="A beautiful sunset",
                 model=VideoModel.VEO_2,
                 resolution=VideoResolution.P720,
-                credit_cost=1000
+                credit_cost=1000,
             )
 
             await service.create_video(user.id, req)
 
             # Verify video was saved to DB
-            result = await db.execute(
-                select(Video).where(Video.user_id == user.id)
-            )
+            result = await db.execute(select(Video).where(Video.user_id == user.id))
             video = result.scalar_one()
             assert video.title == "Test Video"
-            assert video.status == VideoStatus.PENDING
+            assert video.status == VideoStatus.QUEUED  # Changed to QUEUED after Veo submission
 
 
 class TestVideoServiceGet:
@@ -153,7 +160,7 @@ class TestVideoServiceGet:
             resolution=VideoResolution.P720,
             duration_seconds=10,
             status=VideoStatus.PENDING,
-            credit_cost=1000
+            credit_cost=1000,
         )
         db.add(video)
         await db.commit()
@@ -193,7 +200,7 @@ class TestVideoServiceList:
                 resolution=VideoResolution.P720,
                 duration_seconds=10,
                 status=VideoStatus.PENDING,
-                credit_cost=1000
+                credit_cost=1000,
             )
             db.add(video)
         await db.commit()
@@ -219,7 +226,7 @@ class TestVideoServiceList:
                 resolution=VideoResolution.P720,
                 duration_seconds=10,
                 status=VideoStatus.PENDING,
-                credit_cost=1000
+                credit_cost=1000,
             )
             db.add(video)
         await db.commit()
@@ -264,7 +271,7 @@ class TestVideoServiceCancel:
             resolution=VideoResolution.P720,
             duration_seconds=10,
             status=VideoStatus.PENDING,
-            credit_cost=1000
+            credit_cost=1000,
         )
         db.add(video)
         await db.commit()
@@ -300,7 +307,7 @@ class TestVideoServiceCancel:
             resolution=VideoResolution.P720,
             duration_seconds=10,
             status=VideoStatus.COMPLETED,
-            credit_cost=1000
+            credit_cost=1000,
         )
         db.add(video)
         await db.commit()
@@ -309,5 +316,6 @@ class TestVideoServiceCancel:
         service = VideoService(db)
 
         from app.core.exceptions import BadRequest
+
         with pytest.raises(BadRequest):
             await service.cancel_video(user.id, video.id)

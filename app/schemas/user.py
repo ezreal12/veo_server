@@ -16,6 +16,7 @@ class UserResponse(BaseModel):
 
     API에서 사용자 정보를 반환할 때 사용
     """
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
@@ -25,9 +26,9 @@ class UserResponse(BaseModel):
                 "username": "johndoe",
                 "role": "user",
                 "is_email_verified": True,
-                "created_at": "2025-12-10T10:30:00Z"
+                "created_at": "2025-12-10T10:30:00Z",
             }
-        }
+        },
     )
 
     id: UUID
@@ -45,12 +46,13 @@ class UserUpdateRequest(BaseModel):
     사용자 프로필 수정 시 사용
     모든 필드는 선택사항 (부분 업데이트 지원)
     """
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "first_name": "John",
                 "last_name": "Doe",
-                "avatar_url": "https://example.com/avatar.jpg"
+                "avatar_url": "https://example.com/avatar.jpg",
             }
         }
     )
@@ -66,6 +68,7 @@ class UserProfileResponse(BaseModel):
 
     상세 프로필 정보 (크레딧 포함)
     """
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
@@ -78,9 +81,9 @@ class UserProfileResponse(BaseModel):
                 "avatar_url": "https://example.com/avatar.jpg",
                 "current_credits": 1000,
                 "role": "user",
-                "created_at": "2025-12-10T10:30:00Z"
+                "created_at": "2025-12-10T10:30:00Z",
             }
-        }
+        },
     )
 
     id: UUID
@@ -100,6 +103,7 @@ class UserListResponse(BaseModel):
 
     사용자 목록 조회 시 사용 (간단한 정보만 포함)
     """
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
@@ -108,9 +112,9 @@ class UserListResponse(BaseModel):
                 "email": "user@example.com",
                 "username": "johndoe",
                 "role": "user",
-                "created_at": "2025-12-10T10:30:00Z"
+                "created_at": "2025-12-10T10:30:00Z",
             }
-        }
+        },
     )
 
     id: UUID

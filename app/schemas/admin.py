@@ -38,26 +38,19 @@ class AdminDashboardResponse(BaseModel):
 
     total_users: int = Field(..., ge=0, description="Total registered users")
     total_revenue_usd: Decimal = Field(
-        ...,
-        ge=0,
-        decimal_places=2,
-        description="Total revenue in USD"
+        ..., ge=0, decimal_places=2, description="Total revenue in USD"
     )
     total_videos: int = Field(..., ge=0, description="Total videos generated")
     total_credits_issued: int = Field(..., ge=0, description="Total credits issued")
     active_users_today: int = Field(..., ge=0, description="Active users today")
-    video_generation_jobs: int = Field(
-        ...,
-        ge=0,
-        description="Current video generation jobs"
-    )
+    video_generation_jobs: int = Field(..., ge=0, description="Current video generation jobs")
     system_health: Literal["healthy", "degraded", "down"] = Field(
-        ...,
-        description="System health status"
+        ..., description="System health status"
     )
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "total_users": 1000,
@@ -103,11 +96,20 @@ class AdminUserListResponse(BaseModel):
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "users": [
-                    {"id": "550e8400-e29b-41d4-a716-446655440000", "email": "user1@example.com", "username": "user1"},
-                    {"id": "650e8400-e29b-41d4-a716-446655440001", "email": "user2@example.com", "username": "user2"},
+                    {
+                        "id": "550e8400-e29b-41d4-a716-446655440000",
+                        "email": "user1@example.com",
+                        "username": "user1",
+                    },
+                    {
+                        "id": "650e8400-e29b-41d4-a716-446655440001",
+                        "email": "user2@example.com",
+                        "username": "user2",
+                    },
                 ],
                 "total": 100,
                 "active": 80,
@@ -142,18 +144,14 @@ class AdminVideoListResponse(BaseModel):
     """
 
     total_videos: int = Field(..., ge=0, description="Total number of videos")
-    by_status: Dict[str, int] = Field(
-        ...,
-        description="Video counts by status"
-    )
+    by_status: Dict[str, int] = Field(..., description="Video counts by status")
     avg_generation_time_seconds: float = Field(
-        ...,
-        ge=0,
-        description="Average generation time in seconds"
+        ..., ge=0, description="Average generation time in seconds"
     )
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "total_videos": 5000,
@@ -193,25 +191,14 @@ class AdminPaymentListResponse(BaseModel):
 
     total_payments: int = Field(..., ge=0, description="Total payment transactions")
     total_revenue_usd: Decimal = Field(
-        ...,
-        ge=0,
-        decimal_places=2,
-        description="Total revenue in USD"
+        ..., ge=0, decimal_places=2, description="Total revenue in USD"
     )
-    success_rate: float = Field(
-        ...,
-        ge=0.0,
-        le=1.0,
-        description="Payment success rate (0-1)"
-    )
-    pending_refunds: int = Field(
-        ...,
-        ge=0,
-        description="Number of pending refunds"
-    )
+    success_rate: float = Field(..., ge=0.0, le=1.0, description="Payment success rate (0-1)")
+    pending_refunds: int = Field(..., ge=0, description="Number of pending refunds")
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "total_payments": 1000,
@@ -247,20 +234,12 @@ class AdminSystemStatsResponse(BaseModel):
 
     uptime_hours: int = Field(..., ge=0, description="System uptime in hours")
     api_calls_today: int = Field(..., ge=0, description="API calls today")
-    error_rate: float = Field(
-        ...,
-        ge=0.0,
-        le=1.0,
-        description="Error rate (0-1)"
-    )
-    avg_response_time_ms: int = Field(
-        ...,
-        ge=0,
-        description="Average response time in ms"
-    )
+    error_rate: float = Field(..., ge=0.0, le=1.0, description="Error rate (0-1)")
+    avg_response_time_ms: int = Field(..., ge=0, description="Average response time in ms")
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "uptime_hours": 720,
@@ -303,14 +282,11 @@ class AdminAuditLogResponse(BaseModel):
     action: str = Field(..., description="Action performed")
     resource_type: str = Field(..., description="Resource type affected")
     timestamp: datetime = Field(..., description="Action timestamp")
-    ip_address: str = Field(
-        ...,
-        max_length=45,
-        description="Client IP address (IPv4/IPv6)"
-    )
+    ip_address: str = Field(..., max_length=45, description="Client IP address (IPv4/IPv6)")
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "id": "550e8400-e29b-41d4-a716-446655440000",

@@ -14,6 +14,7 @@ class VeoException(Exception):
 
     모든 커스텀 예외의 기본 클래스
     """
+
     status_code: int = 500
     detail: str = "Internal Server Error"
     error_code: str = "INTERNAL_ERROR"
@@ -32,8 +33,10 @@ class VeoException(Exception):
 
 # 4xx Client Errors
 
+
 class BadRequest(VeoException):
     """400 - Bad Request"""
+
     status_code = 400
     detail = "Bad Request"
     error_code = "BAD_REQUEST"
@@ -41,6 +44,7 @@ class BadRequest(VeoException):
 
 class Unauthorized(VeoException):
     """401 - Unauthorized"""
+
     status_code = 401
     detail = "Unauthorized"
     error_code = "UNAUTHORIZED"
@@ -48,6 +52,7 @@ class Unauthorized(VeoException):
 
 class InvalidCredentials(VeoException):
     """401 - Invalid email or password"""
+
     status_code = 401
     detail = "Invalid email or password"
     error_code = "INVALID_CREDENTIALS"
@@ -55,6 +60,7 @@ class InvalidCredentials(VeoException):
 
 class TokenExpired(VeoException):
     """401 - Token expired"""
+
     status_code = 401
     detail = "Token has expired"
     error_code = "TOKEN_EXPIRED"
@@ -62,6 +68,7 @@ class TokenExpired(VeoException):
 
 class TokenRevoked(VeoException):
     """401 - Token revoked"""
+
     status_code = 401
     detail = "Token has been revoked"
     error_code = "TOKEN_REVOKED"
@@ -69,6 +76,7 @@ class TokenRevoked(VeoException):
 
 class Forbidden(VeoException):
     """403 - Forbidden"""
+
     status_code = 403
     detail = "Forbidden"
     error_code = "FORBIDDEN"
@@ -76,6 +84,7 @@ class Forbidden(VeoException):
 
 class InsufficientPermissions(VeoException):
     """403 - Insufficient permissions"""
+
     status_code = 403
     detail = "Insufficient permissions for this action"
     error_code = "INSUFFICIENT_PERMISSIONS"
@@ -83,6 +92,7 @@ class InsufficientPermissions(VeoException):
 
 class AccountSuspended(VeoException):
     """403 - Account suspended"""
+
     status_code = 403
     detail = "Account has been suspended"
     error_code = "ACCOUNT_SUSPENDED"
@@ -90,6 +100,7 @@ class AccountSuspended(VeoException):
 
 class NotFound(VeoException):
     """404 - Not Found"""
+
     status_code = 404
     detail = "Resource not found"
     error_code = "NOT_FOUND"
@@ -97,6 +108,7 @@ class NotFound(VeoException):
 
 class UserNotFound(VeoException):
     """404 - User not found"""
+
     status_code = 404
     detail = "User not found"
     error_code = "USER_NOT_FOUND"
@@ -104,6 +116,7 @@ class UserNotFound(VeoException):
 
 class VideoNotFound(VeoException):
     """404 - Video not found"""
+
     status_code = 404
     detail = "Video not found"
     error_code = "VIDEO_NOT_FOUND"
@@ -111,6 +124,7 @@ class VideoNotFound(VeoException):
 
 class PaymentNotFound(VeoException):
     """404 - Payment not found"""
+
     status_code = 404
     detail = "Payment not found"
     error_code = "PAYMENT_NOT_FOUND"
@@ -118,6 +132,7 @@ class PaymentNotFound(VeoException):
 
 class CreditNotFound(VeoException):
     """404 - Credit not found"""
+
     status_code = 404
     detail = "Credit not found"
     error_code = "CREDIT_NOT_FOUND"
@@ -125,6 +140,7 @@ class CreditNotFound(VeoException):
 
 class Conflict(VeoException):
     """409 - Conflict"""
+
     status_code = 409
     detail = "Conflict with existing resource"
     error_code = "CONFLICT"
@@ -132,6 +148,7 @@ class Conflict(VeoException):
 
 class DuplicateEmail(VeoException):
     """409 - Email already registered"""
+
     status_code = 409
     detail = "Email already registered"
     error_code = "DUPLICATE_EMAIL"
@@ -139,6 +156,7 @@ class DuplicateEmail(VeoException):
 
 class DuplicateUsername(VeoException):
     """409 - Username already taken"""
+
     status_code = 409
     detail = "Username already taken"
     error_code = "DUPLICATE_USERNAME"
@@ -146,6 +164,7 @@ class DuplicateUsername(VeoException):
 
 class InsufficientCredit(VeoException):
     """409 - Insufficient credit balance"""
+
     status_code = 409
     detail = "Insufficient credit balance"
     error_code = "INSUFFICIENT_CREDIT"
@@ -153,6 +172,7 @@ class InsufficientCredit(VeoException):
 
 class ConcurrentModification(VeoException):
     """409 - Concurrent modification conflict"""
+
     status_code = 409
     detail = "Resource was modified by another request"
     error_code = "CONCURRENT_MODIFICATION"
@@ -160,6 +180,7 @@ class ConcurrentModification(VeoException):
 
 class TooManyRequests(VeoException):
     """429 - Too Many Requests"""
+
     status_code = 429
     detail = "Too many requests"
     error_code = "TOO_MANY_REQUESTS"
@@ -167,6 +188,7 @@ class TooManyRequests(VeoException):
 
 class RateLimitExceeded(VeoException):
     """429 - Rate limit exceeded"""
+
     status_code = 429
     detail = "Rate limit exceeded"
     error_code = "RATE_LIMIT_EXCEEDED"
@@ -174,8 +196,10 @@ class RateLimitExceeded(VeoException):
 
 # 5xx Server Errors
 
+
 class InternalServerError(VeoException):
     """500 - Internal Server Error"""
+
     status_code = 500
     detail = "Internal Server Error"
     error_code = "INTERNAL_ERROR"
@@ -183,6 +207,7 @@ class InternalServerError(VeoException):
 
 class DatabaseError(VeoException):
     """500 - Database error"""
+
     status_code = 500
     detail = "Database error"
     error_code = "DATABASE_ERROR"
@@ -190,6 +215,7 @@ class DatabaseError(VeoException):
 
 class ExternalAPIError(VeoException):
     """502 - External API error"""
+
     status_code = 502
     detail = "External API error"
     error_code = "EXTERNAL_API_ERROR"
@@ -197,6 +223,7 @@ class ExternalAPIError(VeoException):
 
 class StripeError(VeoException):
     """502 - Stripe API error"""
+
     status_code = 502
     detail = "Payment processing error"
     error_code = "STRIPE_ERROR"
@@ -204,6 +231,7 @@ class StripeError(VeoException):
 
 class VeoAPIError(VeoException):
     """502 - Google Veo API error"""
+
     status_code = 502
     detail = "Video generation service error"
     error_code = "VEO_API_ERROR"
@@ -211,6 +239,7 @@ class VeoAPIError(VeoException):
 
 class SoraAPIError(VeoException):
     """502 - OpenAI Sora API error"""
+
     status_code = 502
     detail = "Video generation service error"
     error_code = "SORA_API_ERROR"
@@ -218,6 +247,7 @@ class SoraAPIError(VeoException):
 
 class ServiceUnavailable(VeoException):
     """503 - Service Unavailable"""
+
     status_code = 503
     detail = "Service unavailable"
     error_code = "SERVICE_UNAVAILABLE"
@@ -225,6 +255,7 @@ class ServiceUnavailable(VeoException):
 
 class RedisConnectionError(VeoException):
     """503 - Redis connection error"""
+
     status_code = 503
     detail = "Cache service unavailable"
     error_code = "REDIS_ERROR"
@@ -232,8 +263,10 @@ class RedisConnectionError(VeoException):
 
 # Business Logic Exceptions
 
+
 class CreditTransactionError(VeoException):
     """Credit transaction error"""
+
     status_code = 400
     detail = "Credit transaction failed"
     error_code = "CREDIT_TRANSACTION_ERROR"
@@ -241,6 +274,7 @@ class CreditTransactionError(VeoException):
 
 class RefundRequestError(VeoException):
     """Refund request error"""
+
     status_code = 400
     detail = "Refund request failed"
     error_code = "REFUND_ERROR"
@@ -248,6 +282,7 @@ class RefundRequestError(VeoException):
 
 class VideoGenerationError(VeoException):
     """Video generation error"""
+
     status_code = 502
     detail = "Video generation failed"
     error_code = "VIDEO_GENERATION_ERROR"
@@ -255,6 +290,7 @@ class VideoGenerationError(VeoException):
 
 class PaymentProcessingError(VeoException):
     """Payment processing error"""
+
     status_code = 502
     detail = "Payment processing failed"
     error_code = "PAYMENT_PROCESSING_ERROR"
@@ -262,6 +298,7 @@ class PaymentProcessingError(VeoException):
 
 class AdminActionError(VeoException):
     """Admin action error"""
+
     status_code = 400
     detail = "Admin action failed"
     error_code = "ADMIN_ACTION_ERROR"

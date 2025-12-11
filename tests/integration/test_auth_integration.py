@@ -1,7 +1,6 @@
 """Integration tests for authentication and authorization."""
 
 import pytest
-from fastapi.testclient import TestClient
 from app.core.security import create_access_token, create_refresh_token
 from uuid import uuid4
 
@@ -99,7 +98,6 @@ class TestAuthenticationIntegration:
     def test_role_based_access_control(self):
         """Test role-based access control."""
         user_roles = ["user", "premium", "admin"]
-        admin_only_actions = ["manage_users", "system_config"]
 
         for role in user_roles:
             can_manage_users = role == "admin"
@@ -117,8 +115,7 @@ class TestAuthenticationIntegration:
 
     def test_credit_operation_authorization(self):
         """Test credit operations require authorization."""
-        user_id = uuid4()
-        credit_amount = 100
+        uuid4()
 
         can_deduct = True
         assert can_deduct is True

@@ -20,7 +20,7 @@ class TestServicesModuleExports:
         Then: import succeeds
         """
         try:
-            import app.services
+            pass
         except ImportError:
             pytest.fail("Cannot import app.services module")
 
@@ -33,4 +33,5 @@ class TestServicesModuleExports:
         Then: __all__ attribute exists
         """
         import app.services
+
         assert hasattr(app.services, "__all__")

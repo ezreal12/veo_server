@@ -4,14 +4,8 @@ User Schemas 테스트
 
 import pytest
 from datetime import datetime
-from uuid import UUID
 from pydantic import ValidationError
-from app.schemas.user import (
-    UserResponse,
-    UserUpdateRequest,
-    UserProfileResponse,
-    UserListResponse
-)
+from app.schemas.user import UserResponse, UserUpdateRequest, UserProfileResponse, UserListResponse
 
 
 class TestUserResponse:
@@ -25,7 +19,7 @@ class TestUserResponse:
             "username": "testuser",
             "role": "user",
             "is_email_verified": True,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = UserResponse(**data)
         assert schema.username == "testuser"
@@ -46,7 +40,7 @@ class TestUserResponse:
             "username": "testuser",
             "role": "user",
             "is_email_verified": False,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         with pytest.raises(ValidationError):
             UserResponse(**data)
@@ -57,10 +51,7 @@ class TestUserUpdateRequest:
 
     def test_valid_update(self):
         """유효한 사용자 업데이트"""
-        data = {
-            "first_name": "Updated",
-            "last_name": "Name"
-        }
+        data = {"first_name": "Updated", "last_name": "Name"}
         schema = UserUpdateRequest(**data)
         assert schema.first_name == "Updated"
         assert schema.last_name == "Name"
@@ -99,7 +90,7 @@ class TestUserProfileResponse:
             "avatar_url": "https://example.com/avatar.jpg",
             "current_credits": 1000,
             "role": "user",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = UserProfileResponse(**data)
         assert schema.current_credits == 1000
@@ -115,7 +106,7 @@ class TestUserProfileResponse:
             "username": "testuser",
             "current_credits": 500,
             "role": "user",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = UserProfileResponse(**data)
         assert schema.first_name is None
@@ -133,7 +124,7 @@ class TestUserListResponse:
             "email": "user@example.com",
             "username": "testuser",
             "role": "user",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = UserListResponse(**data)
         assert schema.username == "testuser"
@@ -147,7 +138,7 @@ class TestUserListResponse:
             "email": "admin@example.com",
             "username": "admin",
             "role": "admin",
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = UserListResponse(**data)
         assert schema.username == "admin"

@@ -16,8 +16,6 @@ from app.core.security import verify_token
 from app.core.exceptions import (
     Unauthorized,
     TokenExpired,
-    InsufficientPermissions,
-    UserNotFound,
 )
 
 
@@ -55,8 +53,7 @@ async def get_current_user(
 
         if not user_id:
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token: missing user_id"
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token: missing user_id"
             )
 
         return UUID(user_id)
@@ -98,16 +95,11 @@ async def get_current_admin(
     from sqlalchemy import select
     from app.models import User
 
-    result = await db.execute(
-        select(User).where(User.id == user_id)
-    )
+    result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
 
     if not user or user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
 
     return user_id
 

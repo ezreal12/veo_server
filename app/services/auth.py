@@ -48,16 +48,12 @@ class AuthService:
             DuplicateUsername: username이 이미 존재
         """
         # 1. 이메일 중복 검사
-        result = await self.db.execute(
-            select(User).where(User.email == req.email)
-        )
+        result = await self.db.execute(select(User).where(User.email == req.email))
         if result.scalar_one_or_none() is not None:
             raise DuplicateEmail(f"Email {req.email} already registered")
 
         # 2. username 중복 검사
-        result = await self.db.execute(
-            select(User).where(User.username == req.username)
-        )
+        result = await self.db.execute(select(User).where(User.username == req.username))
         if result.scalar_one_or_none() is not None:
             raise DuplicateUsername(f"Username {req.username} already taken")
 
@@ -74,16 +70,13 @@ class AuthService:
                 last_name=req.last_name,
                 role="user",
                 is_email_verified=False,
-                current_credits=0  # 초기 크레딧 0
+                current_credits=0,  # 초기 크레딧 0
             )
             self.db.add(user)
             await self.db.flush()
 
             # 5. UserCredentials 초기화 (2FA 및 로그인 추적용)
-            user_creds = UserCredentials(
-                user_id=user.id,
-                failed_login_attempts=0
-            )
+            user_creds = UserCredentials(user_id=user.id, failed_login_attempts=0)
             self.db.add(user_creds)
 
             # 6. 크레딧 초기화
@@ -93,7 +86,7 @@ class AuthService:
                 total_purchased=0,
                 total_spent=0,
                 total_refunded=0,
-                reserved_credits=0
+                reserved_credits=0,
             )
             self.db.add(credit)
             await self.db.flush()
@@ -117,9 +110,7 @@ class AuthService:
             InvalidCredentials: 이메일이 없거나 비밀번호가 틀림
         """
         # 1. 사용자 조회
-        result = await self.db.execute(
-            select(User).where(User.email == req.email)
-        )
+        result = await self.db.execute(select(User).where(User.email == req.email))
         user = result.scalar_one_or_none()
         if user is None:
             raise InvalidCredentials("Invalid email or password")
@@ -133,10 +124,7 @@ class AuthService:
         expires_in = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  # 초 단위
 
         return TokenResponse(
-            access_token=access_token,
-            token_type="bearer",
-            expires_in=expires_in,
-            user_id=user.id
+            access_token=access_token, token_type="bearer", expires_in=expires_in, user_id=user.id
         )
 
     async def refresh_token(self, user_id: UUID) -> TokenResponse:
@@ -153,9 +141,7 @@ class AuthService:
             InvalidCredentials: 사용자가 존재하지 않음
         """
         # 1. 사용자 조회
-        result = await self.db.execute(
-            select(User).where(User.id == user_id)
-        )
+        result = await self.db.execute(select(User).where(User.id == user_id))
         user = result.scalar_one_or_none()
         if user is None:
             raise InvalidCredentials("User not found")
@@ -165,10 +151,7 @@ class AuthService:
         expires_in = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  # 초 단위
 
         return TokenResponse(
-            access_token=access_token,
-            token_type="bearer",
-            expires_in=expires_in,
-            user_id=user.id
+            access_token=access_token, token_type="bearer", expires_in=expires_in, user_id=user.id
         )
 
     async def verify_token(self, token: str) -> Dict[str, Any]:
@@ -186,9 +169,7 @@ class AuthService:
         """
         try:
             payload = jwt.decode(
-                token,
-                settings.JWT_SECRET_KEY,
-                algorithms=[settings.JWT_ALGORITHM]
+                token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
             )
             return payload
         except JWTError as e:
@@ -219,11 +200,7 @@ class AuthService:
             "exp": expires,
             "iat": now,
             "iss": "veo-server",
-            "type": "access"
+            "type": "access",
         }
 
-        return jwt.encode(
-            payload,
-            settings.JWT_SECRET_KEY,
-            algorithm=settings.JWT_ALGORITHM
-        )
+        return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)

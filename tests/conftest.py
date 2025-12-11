@@ -12,9 +12,9 @@ Provides:
 import asyncio
 import pytest
 import pytest_asyncio
-from datetime import datetime, timedelta
-from typing import AsyncGenerator, Generator
-from unittest.mock import AsyncMock, MagicMock, patch
+from datetime import datetime
+from typing import AsyncGenerator
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -26,6 +26,7 @@ from sqlalchemy.pool import StaticPool
 # ============================================================================
 # Database Fixtures
 # ============================================================================
+
 
 @pytest.fixture(scope="session")
 def event_loop():
@@ -44,7 +45,6 @@ async def test_db() -> AsyncGenerator:
     """
     # Import here to avoid circular imports
     from app.models.base import Base
-    from app.core.config import settings
 
     # Create in-memory SQLite database
     engine = create_async_engine(
@@ -60,6 +60,7 @@ async def test_db() -> AsyncGenerator:
 
     # Create session factory
     from sqlalchemy.orm import sessionmaker
+
     async_session = sessionmaker(
         engine,
         class_=AsyncSession,
@@ -102,7 +103,7 @@ async def user(db: AsyncSession):
         last_name="User",
         role="user",
         is_email_verified=False,
-        current_credits=0
+        current_credits=0,
     )
     db.add(user)
     await db.flush()
@@ -114,7 +115,7 @@ async def user(db: AsyncSession):
         total_purchased=0,
         total_spent=0,
         total_refunded=0,
-        reserved_credits=0
+        reserved_credits=0,
     )
     db.add(credit)
 
@@ -141,6 +142,7 @@ async def redis_mock() -> AsyncMock:
 # FastAPI TestClient Fixture
 # ============================================================================
 
+
 @pytest.fixture
 def client() -> TestClient:
     """FastAPI TestClient for API tests.
@@ -148,6 +150,7 @@ def client() -> TestClient:
     Provides synchronous HTTP client for testing endpoints.
     """
     from app.main import app
+
     return TestClient(app)
 
 
@@ -164,6 +167,7 @@ async def async_client():
 # ============================================================================
 # External API Mock Fixtures
 # ============================================================================
+
 
 @pytest.fixture
 def mock_google_veo(mocker):
@@ -219,6 +223,7 @@ def mock_external_api(mock_google_veo, mock_stripe, mock_email_service):
 # Test Data Factory Fixtures
 # ============================================================================
 
+
 class UserFactory:
     """Factory for creating test user objects."""
 
@@ -240,8 +245,7 @@ class UserFactory:
             password_hash=password_hash or "hashed_password",
             role=role,
             status=status,
-            email_verified=True,
-            email_verified_at=datetime.utcnow(),
+            is_email_verified=True,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow(),
         )
@@ -348,6 +352,7 @@ def payment_factory():
 # Convenience Fixtures
 # ============================================================================
 
+
 @pytest.fixture
 def test_user(user_factory):
     """Create a test user."""
@@ -376,6 +381,7 @@ def test_video_job(video_job_factory, test_user):
 # Time Fixtures
 # ============================================================================
 
+
 @pytest.fixture
 def frozen_time():
     """Fixture for freezing time in tests.
@@ -390,6 +396,7 @@ def frozen_time():
 # ============================================================================
 # Authentication Fixtures
 # ============================================================================
+
 
 @pytest.fixture
 def auth_headers(test_user) -> dict:
@@ -440,12 +447,14 @@ def expired_auth_headers(test_user, frozen_time) -> dict:
 # Configuration Fixtures
 # ============================================================================
 
+
 @pytest.fixture(autouse=True)
 def reset_app_state():
     """Reset application state before each test."""
     # Clear any global caches
     try:
         from app.core import cache
+
         if hasattr(cache, "_cache"):
             cache._cache.clear()
     except (ImportError, AttributeError):
@@ -458,4 +467,5 @@ def reset_app_state():
 def test_config():
     """Fixture providing test configuration."""
     from app.core.config import settings
+
     return settings

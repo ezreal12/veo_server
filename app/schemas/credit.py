@@ -9,6 +9,7 @@ from enum import Enum
 
 class CreditTransactionType(str, Enum):
     """Credit transaction type enumeration for schema validation"""
+
     CHARGE = "charge"
     DEDUCT = "deduct"
     REFUND = "refund"
@@ -21,6 +22,7 @@ class CreditTransactionType(str, Enum):
 
 class CreditResponse(BaseModel):
     """크레딧 잔액 응답 스키마"""
+
     user_id: UUID
     total_purchased: int = Field(..., ge=0, description="총 구매 크레딧")
     total_spent: int = Field(..., ge=0, description="총 사용 크레딧")
@@ -36,13 +38,14 @@ class CreditResponse(BaseModel):
                 "total_spent": 3000,
                 "total_refunded": 500,
                 "current_balance": 7500,
-                "reserved_credits": 1000
+                "reserved_credits": 1000,
             }
         }
 
 
 class CreditTransactionResponse(BaseModel):
     """크레딧 거래 응답 스키마"""
+
     id: UUID
     user_id: UUID
     transaction_type: CreditTransactionType
@@ -64,31 +67,25 @@ class CreditTransactionResponse(BaseModel):
                 "reference_id": "pay_123",
                 "reference_type": "payment",
                 "status": "completed",
-                "created_at": "2025-12-10T10:00:00Z"
+                "created_at": "2025-12-10T10:00:00Z",
             }
         }
 
 
 class CreditPurchaseRequest(BaseModel):
     """크레딧 구매 요청 스키마"""
+
     amount: int = Field(..., gt=0, description="구매할 크레딧 금액 (양수만 허용)")
     payment_intent_id: Optional[str] = Field(None, max_length=128, description="결제 인텐트 ID (선택사항)")
 
     class Config:
-        json_schema_extra = {
-            "example": {
-                "amount": 10000,
-                "payment_intent_id": "pi_123456"
-            }
-        }
+        json_schema_extra = {"example": {"amount": 10000, "payment_intent_id": "pi_123456"}}
 
 
 class CreditHistoryResponse(BaseModel):
     """크레딧 거래 이력 응답 스키마"""
-    transactions: List[CreditTransactionResponse] = Field(
-        default_factory=list,
-        description="거래 목록"
-    )
+
+    transactions: List[CreditTransactionResponse] = Field(default_factory=list, description="거래 목록")
     total_count: int = Field(..., ge=0, description="전체 거래 수")
     page: int = Field(..., gt=0, description="현재 페이지 번호 (1부터 시작)")
     page_size: int = Field(..., gt=0, description="페이지 크기")
@@ -106,11 +103,11 @@ class CreditHistoryResponse(BaseModel):
                         "reference_id": "pay_123",
                         "reference_type": "payment",
                         "status": "completed",
-                        "created_at": "2025-12-10T10:00:00Z"
+                        "created_at": "2025-12-10T10:00:00Z",
                     }
                 ],
                 "total_count": 1,
                 "page": 1,
-                "page_size": 10
+                "page_size": 10,
             }
         }

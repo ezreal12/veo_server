@@ -8,7 +8,6 @@ This module tests:
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-import pytest
 from sqlalchemy import inspect
 
 from app.models.base import AuditAction, SystemEventSeverity
@@ -35,7 +34,7 @@ class TestAuditLogModel:
             ip_address="192.168.1.1",
             user_agent="Mozilla/5.0",
             status="success",
-            error_message=None
+            error_message=None,
         )
 
         assert audit_log.user_id == user_id
@@ -54,10 +53,7 @@ class TestAuditLogModel:
         """Test AuditLog creation with only required fields."""
         user_id = uuid4()
 
-        audit_log = AuditLog(
-            user_id=user_id,
-            action=AuditAction.LOGIN
-        )
+        audit_log = AuditLog(user_id=user_id, action=AuditAction.LOGIN)
 
         assert audit_log.user_id == user_id
         assert audit_log.action == AuditAction.LOGIN
@@ -83,7 +79,7 @@ class TestAuditLogModel:
             AuditAction.PAYMENT,
             AuditAction.ADMIN_ACTION,
             AuditAction.VIDEO_CREATE,
-            AuditAction.VIDEO_CANCEL
+            AuditAction.VIDEO_CANCEL,
         ]
 
         for action in actions:
@@ -100,10 +96,7 @@ class TestAuditLogModel:
 
     def test_audit_log_default_status_success(self):
         """Test that default status is 'success'."""
-        audit_log = AuditLog(
-            user_id=uuid4(),
-            action=AuditAction.LOGIN
-        )
+        audit_log = AuditLog(user_id=uuid4(), action=AuditAction.LOGIN)
 
         assert audit_log.status == "success"
 
@@ -115,8 +108,7 @@ class TestAuditLogModel:
         log_success = AuditLog(
             user_id=user_id,
             action=AuditAction.PAYMENT,
-            status="success"
-        )
+            status="success")
         assert log_success.status == "success"
 
         # Test failure status
@@ -124,17 +116,14 @@ class TestAuditLogModel:
             user_id=user_id,
             action=AuditAction.PAYMENT,
             status="failure",
-            error_message="Payment gateway timeout"
+            error_message="Payment gateway timeout",
         )
         assert log_failure.status == "failure"
         assert log_failure.error_message == "Payment gateway timeout"
 
     def test_audit_log_has_timestamps(self):
         """Test that AuditLog has created_at and updated_at from BaseModel."""
-        audit_log = AuditLog(
-            user_id=uuid4(),
-            action=AuditAction.LOGIN
-        )
+        _ = AuditLog(user_id=uuid4(), action=AuditAction.LOGIN)
 
         # Check that timestamp columns exist
         mapper = inspect(AuditLog)
@@ -155,7 +144,7 @@ class TestAuditLogModel:
             new_value=None,
             ip_address=None,
             user_agent=None,
-            error_message=None
+            error_message=None,
         )
 
         assert audit_log.description is None
@@ -175,7 +164,7 @@ class TestAuditLogModel:
             action=AuditAction.VIDEO_CREATE,
             resource_type="video",
             resource_id=video_id,
-            description="Video creation initiated"
+            description="Video creation initiated",
         )
 
         assert audit_log.resource_type == "video"
@@ -191,7 +180,7 @@ class TestAuditLogModel:
             action=AuditAction.CREDIT_DEDUCT,
             old_value=old_credits,
             new_value=new_credits,
-            description="Reserved 10 credits for video job"
+            description="Reserved 10 credits for video job",
         )
 
         assert audit_log.old_value == old_credits
@@ -203,23 +192,19 @@ class TestAuditLogModel:
         log_ipv4 = AuditLog(
             user_id=uuid4(),
             action=AuditAction.LOGIN,
-            ip_address="192.168.1.1"
-        )
+            ip_address="192.168.1.1")
         assert log_ipv4.ip_address == "192.168.1.1"
 
         # IPv6
         log_ipv6 = AuditLog(
             user_id=uuid4(),
             action=AuditAction.LOGIN,
-            ip_address="2001:0db8:85a3:0000:0000:8a2e:0370:7334"
+            ip_address="2001:0db8:85a3:0000:0000:8a2e:0370:7334",
         )
         assert log_ipv6.ip_address == "2001:0db8:85a3:0000:0000:8a2e:0370:7334"
 
         # None
-        log_no_ip = AuditLog(
-            user_id=uuid4(),
-            action=AuditAction.ADMIN_ACTION
-        )
+        log_no_ip = AuditLog(user_id=uuid4(), action=AuditAction.ADMIN_ACTION)
         assert log_no_ip.ip_address is None
 
     def test_audit_log_error_message_optional(self):
@@ -228,8 +213,7 @@ class TestAuditLogModel:
         log_success = AuditLog(
             user_id=uuid4(),
             action=AuditAction.PAYMENT,
-            status="success"
-        )
+            status="success")
         assert log_success.error_message is None
 
         # Failure case - with error message
@@ -237,7 +221,7 @@ class TestAuditLogModel:
             user_id=uuid4(),
             action=AuditAction.PAYMENT,
             status="failure",
-            error_message="Insufficient funds"
+            error_message="Insufficient funds",
         )
         assert log_failure.error_message == "Insufficient funds"
 
@@ -260,7 +244,7 @@ class TestSystemEventModel:
             acknowledged_by="admin@example.com",
             resolved=True,
             resolved_at=datetime.now(timezone.utc),
-            resolution_notes="No action required"
+            resolution_notes="No action required",
         )
 
         assert event.event_type == "video_job_completed"
@@ -281,8 +265,7 @@ class TestSystemEventModel:
         """Test SystemEvent creation with only required fields."""
         event = SystemEvent(
             event_type="api_error",
-            message="API endpoint returned 500"
-        )
+            message="API endpoint returned 500")
 
         assert event.event_type == "api_error"
         assert event.severity == SystemEventSeverity.INFO  # default
@@ -305,23 +288,19 @@ class TestSystemEventModel:
             SystemEventSeverity.INFO,
             SystemEventSeverity.WARNING,
             SystemEventSeverity.ERROR,
-            SystemEventSeverity.CRITICAL
+            SystemEventSeverity.CRITICAL,
         ]
 
         for severity in severities:
             event = SystemEvent(
                 event_type="test_event",
                 severity=severity,
-                message="Test message"
-            )
+                message="Test message")
             assert event.severity == severity
 
     def test_system_event_default_severity_info(self):
         """Test that default severity is INFO."""
-        event = SystemEvent(
-            event_type="test_event",
-            message="Test message"
-        )
+        event = SystemEvent(event_type="test_event", message="Test message")
 
         assert event.severity == SystemEventSeverity.INFO
 
@@ -329,8 +308,7 @@ class TestSystemEventModel:
         """Test that default acknowledged is False."""
         event = SystemEvent(
             event_type="payment_failed",
-            message="Payment processing failed"
-        )
+            message="Payment processing failed")
 
         assert event.acknowledged is False
         assert event.acknowledged_at is None
@@ -340,8 +318,7 @@ class TestSystemEventModel:
         """Test that default resolved is False."""
         event = SystemEvent(
             event_type="api_timeout",
-            message="API request timed out"
-        )
+            message="API request timed out")
 
         assert event.resolved is False
         assert event.resolved_at is None
@@ -349,10 +326,7 @@ class TestSystemEventModel:
 
     def test_system_event_has_timestamps(self):
         """Test that SystemEvent has created_at and updated_at from BaseModel."""
-        event = SystemEvent(
-            event_type="test_event",
-            message="Test message"
-        )
+        _ = SystemEvent(event_type="test_event", message="Test message")
 
         # Check that timestamp columns exist
         mapper = inspect(SystemEvent)
@@ -371,7 +345,7 @@ class TestSystemEventModel:
             message="Database connection timeout",
             acknowledged=True,
             acknowledged_at=ack_time,
-            acknowledged_by="ops-team@example.com"
+            acknowledged_by="ops-team@example.com",
         )
 
         assert event.acknowledged is True
@@ -388,7 +362,7 @@ class TestSystemEventModel:
             message="High API latency detected",
             resolved=True,
             resolved_at=resolve_time,
-            resolution_notes="Restarted worker pool, latency normalized"
+            resolution_notes="Restarted worker pool, latency normalized",
         )
 
         assert event.resolved is True
@@ -407,7 +381,7 @@ class TestSystemEventModel:
             acknowledged_at=None,
             acknowledged_by=None,
             resolved_at=None,
-            resolution_notes=None
+            resolution_notes=None,
         )
 
         assert event.details is None
@@ -429,7 +403,7 @@ class TestSystemEventModel:
             message="Payment processing failed",
             resource_type="payment",
             resource_id=payment_id,
-            details='{"error": "gateway_timeout"}'
+            details='{"error": "gateway_timeout"}',
         )
 
         assert event.resource_type == "payment"
@@ -449,13 +423,12 @@ class TestSystemEventModel:
             acknowledged_by="monitoring@example.com",
             resolved=True,
             resolved_at=resolve_time,
-            resolution_notes="Rate limit reset after 1 hour"
+            resolution_notes="Rate limit reset after 1 hour",
         )
 
         assert event.acknowledged_at == ack_time
         assert event.resolved_at == resolve_time
         assert event.resolved_at > event.acknowledged_at
-
 
 
 class TestRateLimitLogModel:
@@ -473,7 +446,7 @@ class TestRateLimitLogModel:
             window_seconds=3600,
             current_count=95,
             limited=False,
-            retry_after_seconds=None
+            retry_after_seconds=None,
         )
 
         assert log.user_id == user_id
@@ -494,7 +467,7 @@ class TestRateLimitLogModel:
             method="GET",
             limit=60,
             window_seconds=60,
-            current_count=1
+            current_count=1,
         )
 
         assert log.user_id is None  # nullable
@@ -515,7 +488,7 @@ class TestRateLimitLogModel:
             method="GET",
             limit=100,
             window_seconds=3600,
-            current_count=10
+            current_count=10,
         )
 
         assert log.limited is False
@@ -529,7 +502,7 @@ class TestRateLimitLogModel:
             method="POST",
             limit=10,
             window_seconds=600,
-            current_count=3
+            current_count=3,
         )
         assert log_unauth.user_id is None
 
@@ -542,19 +515,19 @@ class TestRateLimitLogModel:
             method="POST",
             limit=10,
             window_seconds=600,
-            current_count=3
+            current_count=3,
         )
         assert log_auth.user_id == user_id
 
     def test_rate_limit_log_has_timestamps(self):
         """Test that RateLimitLog has created_at and updated_at from BaseModel."""
-        log = RateLimitLog(
+        _ = RateLimitLog(
             ip_address="203.0.113.50",
             endpoint="/api/v1/credits/balance",
             method="GET",
             limit=100,
             window_seconds=60,
-            current_count=5
+            current_count=5,
         )
 
         # Check that timestamp columns exist
@@ -569,6 +542,6 @@ class TestRateLimitLogModel:
         # This test validates the schema, not runtime behavior
         # We test by checking the column definition
         mapper = inspect(RateLimitLog)
-        ip_address_col = mapper.columns['ip_address']
-        
+        ip_address_col = mapper.columns["ip_address"]
+
         assert ip_address_col.nullable is False

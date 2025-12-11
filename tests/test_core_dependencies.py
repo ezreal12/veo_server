@@ -13,8 +13,7 @@ from app.core.dependencies import (
     get_optional_user,
     verify_user_owns_resource,
 )
-from app.core.security import create_access_token, create_refresh_token
-from app.core.exceptions import Unauthorized, TokenExpired
+from app.core.security import create_access_token
 
 
 @pytest.mark.unit
@@ -81,7 +80,9 @@ class TestGetCurrentUser:
         When: calling get_current_user()
         Then: raises HTTPException 401
         """
-        credentials = {"scheme": "Bearer", "credentials": ""}
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="")
 
         with pytest.raises(HTTPException) as exc_info:
             await get_current_user(credentials, test_db)
@@ -96,7 +97,11 @@ class TestGetCurrentUser:
         When: calling get_current_user()
         Then: raises HTTPException 401
         """
-        credentials = {"scheme": "Bearer", "credentials": "invalid.token.here"}
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        credentials = HTTPAuthorizationCredentials(
+            scheme="Bearer", credentials="invalid.token.here"
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             await get_current_user(credentials, test_db)
@@ -209,7 +214,9 @@ class TestGetOptionalUser:
         When: calling get_optional_user()
         Then: returns None (not error)
         """
-        credentials = {"scheme": "Bearer", "credentials": "invalid"}
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="invalid")
 
         user = await get_optional_user(credentials, test_db)
 
@@ -223,7 +230,9 @@ class TestGetOptionalUser:
         When: calling get_optional_user()
         Then: returns None (not error)
         """
-        credentials = {"scheme": "Bearer", "credentials": ""}
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="")
 
         user = await get_optional_user(credentials, test_db)
 

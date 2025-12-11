@@ -30,14 +30,15 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def http_exception_handler(request: Request, exc: HTTPException):
         """Handle HTTPException and return ErrorResponse format."""
         from datetime import timezone
+
         return JSONResponse(
             status_code=exc.status_code,
             content={
                 "status_code": exc.status_code,
                 "message": exc.detail,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
-                "details": None
-            }
+                "details": None,
+            },
         )
 
     @app.exception_handler(VeoException)
@@ -76,11 +77,13 @@ def register_exception_handlers(app: FastAPI) -> None:
 
         errors = []
         for error in exc.errors():
-            errors.append({
-                "field": ".".join(str(x) for x in error["loc"]),
-                "message": error["msg"],
-                "type": error["type"],
-            })
+            errors.append(
+                {
+                    "field": ".".join(str(x) for x in error["loc"]),
+                    "message": error["msg"],
+                    "type": error["type"],
+                }
+            )
 
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,

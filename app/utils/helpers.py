@@ -6,7 +6,7 @@ VEO Server - Helper Functions
 
 from typing import Any, Optional, Dict, List
 from datetime import datetime, timedelta
-from uuid import uuid4, UUID
+from uuid import uuid4
 import hashlib
 import random
 import string

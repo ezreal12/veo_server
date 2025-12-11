@@ -5,9 +5,6 @@ Tests:
 - BaseModel has timestamp fields
 - All Enum values match specification
 """
-import pytest
-from datetime import datetime
-from uuid import UUID
 
 from app.models import (
     BaseModel,
@@ -29,14 +26,14 @@ def test_base_model_has_id():
     """BaseModel should have a UUID id field."""
     # Note: BaseModel is abstract, so we can't instantiate it directly
     # We verify it has the id column definition
-    assert hasattr(BaseModel, 'id')
+    assert hasattr(BaseModel, "id")
     assert BaseModel.id is not None
 
 
 def test_base_model_has_timestamps():
     """BaseModel should have created_at and updated_at timestamp fields."""
-    assert hasattr(BaseModel, 'created_at')
-    assert hasattr(BaseModel, 'updated_at')
+    assert hasattr(BaseModel, "created_at")
+    assert hasattr(BaseModel, "updated_at")
     assert BaseModel.created_at is not None
     assert BaseModel.updated_at is not None
 
@@ -44,6 +41,7 @@ def test_base_model_has_timestamps():
 # ============================================================================
 # Enum Value Tests
 # ============================================================================
+
 
 def test_user_role_enum_values():
     """UserRole enum should have correct values."""

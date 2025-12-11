@@ -60,7 +60,7 @@ class TestDatabaseConnection:
         """Test database pool size and overflow settings."""
         pool = engine.pool
         assert pool is not None
-        assert hasattr(pool, 'size')
+        assert hasattr(pool, "size")
 
     @pytest.mark.asyncio
     async def test_async_session_context_manager(self):
@@ -75,4 +75,4 @@ class TestDatabaseConnection:
     async def test_database_supports_transactions(self):
         """Test database transaction support."""
         async with async_session_maker() as session:
-            assert hasattr(session, 'begin')
+            assert hasattr(session, "begin")

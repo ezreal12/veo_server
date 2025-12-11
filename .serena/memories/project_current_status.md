@@ -1,11 +1,25 @@
-# VEO Server - 현재 상태 (2025-12-09)
+# VEO Server - 현재 상태 (2025-12-11 Updated)
 
 ## 프로젝트 개요
 - **프로젝트명**: VEO Server (비디오 생성 AI API 플랫폼)
-- **현재 진행율**: 35% (2,076/5,900줄)
+- **현재 진행율**: 68.7% (5,426/7,900줄 예상)
 - **기술 스택**: FastAPI, SQLAlchemy async, PostgreSQL, Pydantic v2, JWT, pytest
+- **Phase 완료**: ✅ Phase 1-4 (Models, Schemas, Services, API Routes)
+- **마지막 업데이트**: 2025-12-11 (Phase 4 병렬 완료 이후)
 
-## 완료된 부분
+## 완료된 부분 (68.7% 총 5,426줄)
+
+### Phase 1: Models (974줄) - 100% 완료 ✅
+- base.py (157줄): BaseModel, Base, 13개 Enum (66개 값)
+- user.py (110줄): User, UserCredentials
+- credit.py (109줄): Credit, CreditTransaction (Optimistic Locking)
+- video.py (154줄): Video, VideoJob, VideoDownload
+- payment.py (182줄): Payment, PaymentTransaction, RefundRequest
+- logging.py (201줄): AuditLog, SystemEvent, RateLimitLog
+- __init__.py (61줄): 모듈 export (28개)
+- **테스트**: 142개 PASS (100% 커버리지)
+- **마이그레이션**: Alembic 초기 마이그레이션 (313줄, 13 테이블, 43 인덱스)
+
 ### Core 인프라 (1,350줄) - 100% 완료
 - exceptions.py (267줄): 26개 커스텀 예외
 - security.py (238줄): JWT + bcrypt 인증
@@ -28,56 +42,90 @@
 - 190개 테스트 계획 수립
 - Mock 객체, Fixture, 팩토리 완벽 준비
 
-## 미구현 부분
-### 1️⃣ Models (app/models/) - 0%
-필요: 20개 ORM 클래스 (800줄)
-- User, Credit, CreditTransaction, Video, VideoJob, VideoDownload
-- Payment, PaymentTransaction, RefundRequest
-- AuditLog, SystemEvent, RateLimitLog 등
+## 미구현 부분 (31.3% 남음)
 
-### 2️⃣ Schemas (app/schemas/) - 0%
-필요: 30개 Pydantic 스키마 (600줄)
-- 인증(3), 사용자(4), 신용(4), 비디오(6), 결제(4), 페이지네이션(2), 에러(1)
+### Tier 1: Critical (프로덕션 필수)
 
-### 3️⃣ Services (app/services/) - 0%
-필요: 5개 비즈니스 로직 서비스 (1,200줄)
-- AuthService, CreditService, PaymentService, VideoService, AdminService
+#### 1. Rate Limiting Middleware (300줄, 테스트 20개)
+- 상태: 설계 완료, 미구현
+- 필요: User-based rate limiting, 429 응답
+- 우선순위: ⭐⭐⭐ (2-3일)
 
-### 4️⃣ API Routes (app/api/v1/) - 0%
-필요: 6개 라우터, 30개 엔드포인트 (900줄)
-- auth.py (7), users.py (5), credits.py (4), videos.py (6), payments.py (5), admin.py (6)
+#### 2. 외부 API 통합 (700줄, 테스트 45개)
+- **Stripe Payment**: 200줄, 설계 완료, 미구현
+  - create_payment_intent, confirm_payment, refund
+  - PaymentService와의 통합 필요
+  
+- **Google Veo**: 300줄, 설계 완료, 미구현
+  - generate_video, get_job_status, download_video
+  - 비디오 생성의 핵심 의존성
+  
+- **OpenAI Sora**: 150줄, 설계 완료, 미구현
+  - generate_video, get_status
+  - 선택적 대체 API
 
-### 5️⃣ 외부 API 통합 (app/integrations/) - 0%
-필요: 3개 클라이언트 (400줄)
-- GoogleVeoClient, OpenAISoraClient, StripeClient
+- 우선순위: ⭐⭐⭐ (6-8일)
 
-### 6️⃣ main.py - 0%
-필요: FastAPI 진입점 (100줄)
+#### 3. Webhook Handlers (200줄, 테스트 20개)
+- 상태: 설계되지 않음
+- 필요: Stripe, Veo, Video webhooks
+- 우선순위: ⭐⭐⭐ (2-3일)
 
-### 7️⃣ 데이터베이스 마이그레이션 - 50%
-설계 완료, SQL 구현 필요 (5개 파일)
+#### 4. Database Migrations (SQL) (200줄)
+- 상태: Alembic 설계 완료, SQL 미구현
+- 필요: 13 테이블, 43 인덱스의 마이그레이션 파일
+- 우선순위: ⭐⭐⭐ (1-2일)
 
-## 개발 우선순위
-1. **Phase 1: Models** - 1-2주
-2. **Phase 2: Schemas** - 1주
-3. **Phase 3: Services** - 2주
-4. **Phase 4: API Routes** - 1주
-5. **Phase 5: Integration Tests** - 1주
-6. **Phase 6: E2E Tests & 배포** - 1주
+### Tier 2: Important (기능 완성)
+- 비디오 생성 백그라운드 작업 (Message Queue)
+- 테스트 커버리지 95% 달성
+- 에러 케이스 추가 테스트
 
-**총 예상**: 약 2개월 (8주)
+### Tier 3: Nice to Have (최적화)
+- Redis 캐싱
+- APM 모니터링
+- Admin 엔드포인트 (스코프 외)
+
+## 개발 현황 (2025-12-11)
+
+### 최근 완료 (2025-12-10)
+✅ Phase 4: FastAPI 엔드포인트 구현
+- 4개 병렬 에이전트 실행
+- Task 1: Authentication (10 테스트)
+- Task 2: Credit Management (5 테스트)  
+- Task 3: Video Management (10 테스트)
+- Task 4: Payment Management (8 테스트)
+- **총 33개 테스트 PASS (100%)**
+
+### 남은 개발 (Phase 5 onwards)
+**Task 5: Integration & Rate Limiting** (예상 2-3주)
+1. Rate Limiting Middleware (2-3일)
+2. Stripe API 통합 (2-3일)
+3. Google Veo API 통합 (2-3일)
+4. Webhook Handlers (2-3일)
+5. Database Migrations SQL 구현 (1-2일)
+6. 테스트 커버리지 95% 달성 (2-3일)
+
+**총 예상**: 약 10-15 업무일
 
 ## 개발 범위
-✅ **포함**:
-- Main API (사용자, 비디오, 신용, 결제)
-- 외부 API 통합
-- 전체 테스트
+✅ **포함하고 구현 완료**:
+- Main API (사용자, 비디오, 신용, 결제) - 13개 엔드포인트
+- 기본 서비스 레이어 (4개 Services)
+- 데이터베이스 모델 (7개)
+- 인증 및 보안 레이어
 
-❌ **제외** (Admin):
+✅ **포함하고 부분 구현 필요**:
+- 외부 API 통합 (Stripe, Google Veo, Sora) - 미구현
+- Rate Limiting - 미구현
+- Webhook 처리 - 미구현
+
+❌ **제외** (현재 스코프):
 - Admin Models
-- Admin Services
+- Admin Services  
 - Admin API Routes
 - Admin Frontend
+- 프론트엔드 통합
 
 ## 관련 문서
 - MASTER_IMPLEMENTATION_ROADMAP.md - 마스터 로드맵

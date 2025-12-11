@@ -6,7 +6,7 @@ Tests covering complete authentication workflows.
 
 import pytest
 
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token
 from app.core.exceptions import InvalidCredentials
 
 
@@ -28,6 +28,7 @@ class TestAuthenticationFlow:
         )
 
         from app.core.security import verify_token
+
         payload = verify_token(token)
 
         assert payload.get("user_id") == str(test_user.id)
@@ -84,6 +85,7 @@ class TestTokenRefresh:
         refresh_token = create_refresh_token(str(test_user.id))
 
         from app.core.security import decode_token
+
         access_payload = decode_token(access_token)
         refresh_payload = decode_token(refresh_token)
 
@@ -111,6 +113,7 @@ class TestAuthorizationFlow:
         admin_token = create_access_token(str(test_admin.id), role="admin")
 
         from app.core.security import decode_token
+
         user_payload = decode_token(user_token)
         admin_payload = decode_token(admin_token)
 

@@ -6,11 +6,9 @@ This module defines:
 - VideoDownload: Download history and analytics
 """
 
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.orm import relationship
 
 from app.models.base import (
     BaseModel,
@@ -19,11 +17,11 @@ from app.models.base import (
     VideoResolution,
     VideoStatus,
     VideoJobStatus,
-    VideoDownloadStatus
+    VideoDownloadStatus,
 )
 
 if TYPE_CHECKING:
-    from app.models.user import User
+    pass
 
 
 class Video(BaseModel):
@@ -32,6 +30,7 @@ class Video(BaseModel):
     Stores video generation details, model settings, storage information,
     and usage statistics.
     """
+
     __tablename__ = "videos"
 
     # User relationship
@@ -66,8 +65,12 @@ class Video(BaseModel):
 
     # Relationships (TYPE_CHECKING)
     # user = relationship("User", back_populates="videos")
-    # video_jobs = relationship("VideoJob", back_populates="video", cascade="all, delete-orphan")
-    # video_downloads = relationship("VideoDownload", back_populates="video", cascade="all, delete-orphan")
+    # video_jobs = relationship(
+    #     "VideoJob", back_populates="video", cascade="all, delete-orphan"
+    # )
+    # video_downloads = relationship(
+    #     "VideoDownload", back_populates="video", cascade="all, delete-orphan"
+    # )
 
     __table_args__ = (
         Index("idx_videos_user_id", "user_id"),
@@ -83,6 +86,7 @@ class VideoJob(BaseModel):
     Tracks external Veo API job status, progress, and retry information
     for video generation operations.
     """
+
     __tablename__ = "video_jobs"
 
     # FK: Video
@@ -123,6 +127,7 @@ class VideoDownload(BaseModel):
     Tracks download history, IP addresses, user agents,
     and download statistics for analytics.
     """
+
     __tablename__ = "video_downloads"
 
     # FK: Video, User
@@ -135,7 +140,9 @@ class VideoDownload(BaseModel):
     user_agent = Column(String(512), nullable=True)
 
     # Download status (Enum based)
-    status = Column(Enum(VideoDownloadStatus), default=VideoDownloadStatus.REQUESTED, nullable=False)
+    status = Column(
+        Enum(VideoDownloadStatus), default=VideoDownloadStatus.REQUESTED, nullable=False
+    )
 
     # Download result
     bytes_downloaded = Column(BigInteger, default=0, nullable=False)

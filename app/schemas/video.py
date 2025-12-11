@@ -21,7 +21,7 @@ from app.models.base import (
     VideoResolution,
     VideoStatus,
     VideoJobStatus,
-    VideoDownloadStatus
+    VideoDownloadStatus,
 )
 
 
@@ -30,6 +30,7 @@ class VideoCreateRequest(BaseModel):
 
     Used when a user requests to generate a new video.
     """
+
     title: str = Field(..., min_length=1, max_length=255)
     prompt: str = Field(..., min_length=1, max_length=2048)
     model: VideoModel
@@ -43,7 +44,7 @@ class VideoCreateRequest(BaseModel):
                 "prompt": "A beautiful sunset over the ocean with gentle waves",
                 "model": "veo-2",
                 "resolution": "720p",
-                "credit_cost": 1000
+                "credit_cost": 1000,
             }
         }
 
@@ -53,6 +54,7 @@ class VideoResponse(BaseModel):
 
     Returns complete video information including status and metadata.
     """
+
     id: UUID
     user_id: UUID
     title: str
@@ -77,7 +79,7 @@ class VideoResponse(BaseModel):
                 "status": "completed",
                 "s3_key": "videos/550e8400-e29b-41d4-a716-446655440000.mp4",
                 "credit_cost": 1000,
-                "created_at": "2025-12-10T10:00:00Z"
+                "created_at": "2025-12-10T10:00:00Z",
             }
         }
 
@@ -87,6 +89,7 @@ class VideoListResponse(BaseModel):
 
     Simplified response for list/search operations.
     """
+
     id: UUID
     title: str
     status: VideoStatus
@@ -101,7 +104,7 @@ class VideoListResponse(BaseModel):
                 "title": "Beautiful Sunset",
                 "status": "completed",
                 "created_at": "2025-12-10T10:00:00Z",
-                "download_count": 5
+                "download_count": 5,
             }
         }
 
@@ -111,6 +114,7 @@ class VideosListResponse(BaseModel):
 
     Returns video list with pagination metadata.
     """
+
     videos: List[VideoResponse] = Field(default_factory=list, description="List of videos")
     total: int = Field(..., ge=0, description="Total number of videos")
     page: int = Field(..., gt=0, description="Current page number")
@@ -130,12 +134,12 @@ class VideosListResponse(BaseModel):
                         "status": "completed",
                         "s3_key": "videos/550e8400.mp4",
                         "credit_cost": 1000,
-                        "created_at": "2025-12-10T10:00:00Z"
+                        "created_at": "2025-12-10T10:00:00Z",
                     }
                 ],
                 "total": 10,
                 "page": 1,
-                "page_size": 10
+                "page_size": 10,
             }
         }
 
@@ -145,6 +149,7 @@ class VideoJobResponse(BaseModel):
 
     Returns information about video generation job status and progress.
     """
+
     id: UUID
     video_id: UUID
     veo_api_request_id: str
@@ -161,7 +166,7 @@ class VideoJobResponse(BaseModel):
                 "veo_api_request_id": "req_12345",
                 "job_status": "processing",
                 "progress_percentage": 75,
-                "retry_count": 0
+                "retry_count": 0,
             }
         }
 
@@ -171,6 +176,7 @@ class VideoDownloadResponse(BaseModel):
 
     Returns information about video download status and statistics.
     """
+
     id: UUID
     video_id: UUID
     user_id: UUID
@@ -185,7 +191,7 @@ class VideoDownloadResponse(BaseModel):
                 "video_id": "550e8400-e29b-41d4-a716-446655440001",
                 "user_id": "550e8400-e29b-41d4-a716-446655440002",
                 "status": "completed",
-                "bytes_downloaded": 5242880
+                "bytes_downloaded": 5242880,
             }
         }
 
@@ -195,6 +201,7 @@ class VideoFilterRequest(BaseModel):
 
     Used for filtering and pagination in video list operations.
     """
+
     model: Optional[VideoModel] = None
     resolution: Optional[VideoResolution] = None
     status: Optional[VideoStatus] = None
@@ -208,6 +215,6 @@ class VideoFilterRequest(BaseModel):
                 "resolution": "1080p",
                 "status": "completed",
                 "page": 1,
-                "limit": 50
+                "limit": 50,
             }
         }

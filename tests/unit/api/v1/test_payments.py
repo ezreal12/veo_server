@@ -3,7 +3,6 @@ Payment endpoint tests.
 Tests: create payment, get payment, list payments, request refund
 """
 
-import pytest
 from decimal import Decimal
 from uuid import uuid4
 
@@ -13,7 +12,6 @@ class TestCreatePayment:
 
     async def test_create_payment_valid(self, client, test_user, test_db, monkeypatch):
         """Test successful payment creation"""
-        import stripe
         from unittest.mock import MagicMock
 
         # Mock Stripe PaymentIntent.create
@@ -31,12 +29,8 @@ class TestCreatePayment:
         # Create payment
         response = client.post(
             "/api/v1/payments",
-            json={
-                "amount_usd": "99.99",
-                "credit_amount": 1000,
-                "payment_method": "credit_card"
-            },
-            headers={"Authorization": f"Bearer {token}"}
+            json={"amount_usd": "99.99", "credit_amount": 1000, "payment_method": "credit_card"},
+            headers={"Authorization": f"Bearer {token}"},
         )
 
         assert response.status_code == 201
@@ -65,12 +59,8 @@ class TestCreatePayment:
         # Create payment
         response = client.post(
             "/api/v1/payments",
-            json={
-                "amount_usd": "99.99",
-                "credit_amount": 1000,
-                "payment_method": "credit_card"
-            },
-            headers={"Authorization": f"Bearer {token}"}
+            json={"amount_usd": "99.99", "credit_amount": 1000, "payment_method": "credit_card"},
+            headers={"Authorization": f"Bearer {token}"},
         )
 
         assert response.status_code == 503
@@ -95,7 +85,7 @@ class TestGetPayment:
             credit_amount=1000,
             payment_method="credit_card",
             stripe_payment_intent_id="pi_test123",
-            status="completed"
+            status="completed",
         )
         test_db.add(payment)
         await test_db.commit()
@@ -106,8 +96,7 @@ class TestGetPayment:
 
         # Get payment
         response = client.get(
-            f"/api/v1/payments/{payment.id}",
-            headers={"Authorization": f"Bearer {token}"}
+            f"/api/v1/payments/{payment.id}", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 200
@@ -125,8 +114,7 @@ class TestGetPayment:
         # Get non-existent payment
         fake_id = uuid4()
         response = client.get(
-            f"/api/v1/payments/{fake_id}",
-            headers={"Authorization": f"Bearer {token}"}
+            f"/api/v1/payments/{fake_id}", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 404
@@ -150,10 +138,10 @@ class TestListPayments:
             payment = Payment(
                 user_id=test_user.id,
                 amount_usd=Decimal(f"{(i+1)*10}.00"),
-                credit_amount=(i+1)*100,
+                credit_amount=(i + 1) * 100,
                 payment_method="credit_card",
                 stripe_payment_intent_id=f"pi_test{i}",
-                status="completed"
+                status="completed",
             )
             test_db.add(payment)
         await test_db.commit()
@@ -162,10 +150,7 @@ class TestListPayments:
         token = test_user.token
 
         # List payments
-        response = client.get(
-            "/api/v1/payments",
-            headers={"Authorization": f"Bearer {token}"}
-        )
+        response = client.get("/api/v1/payments", headers={"Authorization": f"Bearer {token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -188,7 +173,7 @@ class TestListPayments:
                 credit_amount=100,
                 payment_method="credit_card",
                 stripe_payment_intent_id=f"pi_test{i}",
-                status="completed"
+                status="completed",
             )
             test_db.add(payment)
         await test_db.commit()
@@ -198,8 +183,7 @@ class TestListPayments:
 
         # Page 1, limit 2
         response = client.get(
-            "/api/v1/payments?page=1&limit=2",
-            headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/payments?page=1&limit=2", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 200
@@ -212,8 +196,7 @@ class TestListPayments:
 
         # Page 2
         response = client.get(
-            "/api/v1/payments?page=2&limit=2",
-            headers={"Authorization": f"Bearer {token}"}
+            "/api/v1/payments?page=2&limit=2", headers={"Authorization": f"Bearer {token}"}
         )
 
         assert response.status_code == 200
@@ -237,7 +220,7 @@ class TestRequestRefund:
             credit_amount=1000,
             payment_method="credit_card",
             stripe_payment_intent_id="pi_test123",
-            status="completed"
+            status="completed",
         )
         test_db.add(payment)
         await test_db.commit()
@@ -253,9 +236,9 @@ class TestRequestRefund:
                 "payment_id": str(payment.id),
                 "requested_amount_usd": "50.00",
                 "reason": "technical_issue",
-                "description": "Video generation failed"
+                "description": "Video generation failed",
             },
-            headers={"Authorization": f"Bearer {token}"}
+            headers={"Authorization": f"Bearer {token}"},
         )
 
         assert response.status_code == 201
@@ -278,7 +261,7 @@ class TestRequestRefund:
             credit_amount=1000,
             payment_method="credit_card",
             stripe_payment_intent_id="pi_test123",
-            status="refunded"
+            status="refunded",
         )
         test_db.add(payment)
         await test_db.commit()
@@ -294,9 +277,9 @@ class TestRequestRefund:
                 "payment_id": str(payment.id),
                 "requested_amount_usd": "50.00",
                 "reason": "technical_issue",
-                "description": "Video generation failed"
+                "description": "Video generation failed",
             },
-            headers={"Authorization": f"Bearer {token}"}
+            headers={"Authorization": f"Bearer {token}"},
         )
 
         assert response.status_code == 400

@@ -4,16 +4,24 @@ This module defines the Credit model (user credit account with optimistic lockin
 and CreditTransaction model (credit transaction history for audit trail).
 """
 
-from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, Column, DateTime, Enum, ForeignKey, Index, Integer, String
-from sqlalchemy.orm import relationship
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+)
 
 from app.models.base import BaseModel, CreditTransactionType, GUID
 
 if TYPE_CHECKING:
-    from app.models.user import User
+    pass
 
 
 class Credit(BaseModel):
@@ -22,6 +30,7 @@ class Credit(BaseModel):
     Stores user credit balance and cumulative information.
     Uses version field for optimistic locking to prevent concurrent update conflicts.
     """
+
     __tablename__ = "credits"
 
     # Foreign Key: User relationship
@@ -29,10 +38,12 @@ class Credit(BaseModel):
 
     # Credit balance fields
     total_purchased = Column(BigInteger, default=0, nullable=False)  # Total credits purchased
-    total_spent = Column(BigInteger, default=0, nullable=False)      # Total credits spent
-    total_refunded = Column(BigInteger, default=0, nullable=False)   # Total credits refunded
+    total_spent = Column(BigInteger, default=0, nullable=False)  # Total credits spent
+    total_refunded = Column(BigInteger, default=0, nullable=False)  # Total credits refunded
     current_balance = Column(BigInteger, default=0, nullable=False)  # Current balance (calculated)
-    reserved_credits = Column(BigInteger, default=0, nullable=False)  # Reserved credits for pending operations
+    reserved_credits = Column(
+        BigInteger, default=0, nullable=False
+    )  # Reserved credits for pending operations
 
     # Optimistic Locking (prevent concurrent update conflicts)
     version = Column(Integer, default=0, nullable=False)  # Version for optimistic locking
@@ -62,6 +73,7 @@ class CreditTransaction(BaseModel):
     Records all credit changes for audit trail and tracking.
     Each transaction records the type, amount, and optional reference/reason.
     """
+
     __tablename__ = "credit_transactions"
 
     # Foreign Key: User
@@ -78,19 +90,21 @@ class CreditTransaction(BaseModel):
 
     # Transaction details
     reason = Column(String(255), nullable=True)  # Transaction reason (optional)
-    reference_id = Column(String(128), nullable=True)  # Reference ID (payment_id, video_job_id, etc.)
+    reference_id = Column(
+        String(128), nullable=True
+    )  # Reference ID (payment_id, video_job_id, etc.)
     reference_type = Column(String(50), nullable=True)  # Reference type (video, payment, etc.)
 
     # Transaction status
-    status = Column(String(50), nullable=False)  # Transaction status (pending, completed, failed, canceled)
+    status = Column(
+        String(50), nullable=False
+    )  # Transaction status (pending, completed, failed, canceled)
     completed_at = Column(DateTime(timezone=True), nullable=True)  # Transaction completion time
 
     # Reversal information
     is_reversed = Column(Boolean, default=False, nullable=False)  # Whether transaction is reversed
     reversed_by_transaction_id = Column(
-        GUID,
-        ForeignKey("credit_transactions.id"),
-        nullable=True
+        GUID, ForeignKey("credit_transactions.id"), nullable=True
     )  # Transaction ID that reversed this transaction
 
     # Relationships (will be populated when needed, using TYPE_CHECKING)
@@ -104,5 +118,7 @@ class CreditTransaction(BaseModel):
         Index("idx_credit_transactions_type", "transaction_type"),
         Index("idx_credit_transactions_reference_id", "reference_id"),
         Index("idx_credit_transactions_status", "status"),  # Status query performance
-        Index("idx_credit_transactions_reference", "reference_id", "reference_type"),  # Composite index
+        Index(
+            "idx_credit_transactions_reference", "reference_id", "reference_type"
+        ),  # Composite index
     )

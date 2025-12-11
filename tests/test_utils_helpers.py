@@ -1,7 +1,7 @@
 """Tests for app.utils.helpers module."""
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import UUID
 from app.utils.helpers import (
     generate_uuid,
@@ -11,7 +11,6 @@ from app.utils.helpers import (
     chunk_list,
     flatten_dict,
     safe_get,
-    merge_dicts,
 )
 
 

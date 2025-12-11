@@ -3,7 +3,7 @@
 import pytest
 from datetime import datetime
 from decimal import Decimal
-from uuid import UUID, uuid4
+from uuid import uuid4
 from pydantic import ValidationError
 
 from app.schemas.admin import (

@@ -20,7 +20,7 @@ from app.schemas.video import (
     VideoListResponse,
     VideoJobResponse,
     VideoDownloadResponse,
-    VideoFilterRequest
+    VideoFilterRequest,
 )
 
 
@@ -33,7 +33,7 @@ class TestVideoCreateRequest:
             "title": "Test Video",
             "prompt": "A beautiful sunset over the ocean",
             "model": "veo-2",
-            "resolution": "720p"
+            "resolution": "720p",
         }
         schema = VideoCreateRequest(**data)
         assert schema.title == "Test Video"
@@ -49,31 +49,21 @@ class TestVideoCreateRequest:
             "prompt": "Test prompt",
             "model": "veo-2",
             "resolution": "1080p",
-            "credit_cost": 1000
+            "credit_cost": 1000,
         }
         schema = VideoCreateRequest(**data)
         assert schema.credit_cost == 1000
 
     def test_title_max_length(self):
         """Title must not exceed 255 characters."""
-        data = {
-            "title": "x" * 256,
-            "prompt": "Test prompt",
-            "model": "veo-2",
-            "resolution": "720p"
-        }
+        data = {"title": "x" * 256, "prompt": "Test prompt", "model": "veo-2", "resolution": "720p"}
         with pytest.raises(ValidationError) as exc_info:
             VideoCreateRequest(**data)
         assert "title" in str(exc_info.value)
 
     def test_prompt_max_length(self):
         """Prompt must not exceed 2048 characters."""
-        data = {
-            "title": "Test Video",
-            "prompt": "x" * 2049,
-            "model": "veo-2",
-            "resolution": "720p"
-        }
+        data = {"title": "Test Video", "prompt": "x" * 2049, "model": "veo-2", "resolution": "720p"}
         with pytest.raises(ValidationError) as exc_info:
             VideoCreateRequest(**data)
         assert "prompt" in str(exc_info.value)
@@ -84,7 +74,7 @@ class TestVideoCreateRequest:
             "title": "Test Video",
             "prompt": "Test prompt",
             "model": "invalid-model",
-            "resolution": "720p"
+            "resolution": "720p",
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoCreateRequest(**data)
@@ -96,7 +86,7 @@ class TestVideoCreateRequest:
             "title": "Test Video",
             "prompt": "Test prompt",
             "model": "veo-2",
-            "resolution": "invalid-resolution"
+            "resolution": "invalid-resolution",
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoCreateRequest(**data)
@@ -128,7 +118,7 @@ class TestVideoResponse:
             "status": "pending",
             "s3_key": "videos/test.mp4",
             "credit_cost": 1000,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = VideoResponse(**data)
         assert schema.title == "Test Video"
@@ -147,7 +137,7 @@ class TestVideoResponse:
             "status": "pending",
             "s3_key": None,
             "credit_cost": 1000,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         schema = VideoResponse(**data)
         assert schema.s3_key is None
@@ -164,7 +154,7 @@ class TestVideoResponse:
             "status": "invalid-status",
             "s3_key": None,
             "credit_cost": 1000,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoResponse(**data)
@@ -181,7 +171,7 @@ class TestVideoListResponse:
             "title": "Test Video",
             "status": "completed",
             "created_at": datetime.now().isoformat(),
-            "download_count": 5
+            "download_count": 5,
         }
         schema = VideoListResponse(**data)
         assert schema.title == "Test Video"
@@ -195,7 +185,7 @@ class TestVideoListResponse:
             "title": "Test Video",
             "status": "pending",
             "created_at": datetime.now().isoformat(),
-            "download_count": 0
+            "download_count": 0,
         }
         schema = VideoListResponse(**data)
         assert schema.download_count == 0
@@ -212,7 +202,7 @@ class TestVideoJobResponse:
             "veo_api_request_id": "req_12345",
             "job_status": "processing",
             "progress_percentage": 50,
-            "retry_count": 0
+            "retry_count": 0,
         }
         schema = VideoJobResponse(**data)
         assert schema.veo_api_request_id == "req_12345"
@@ -229,7 +219,7 @@ class TestVideoJobResponse:
             "veo_api_request_id": "req_12345",
             "job_status": "processing",
             "progress_percentage": 150,
-            "retry_count": 0
+            "retry_count": 0,
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoJobResponse(**data)
@@ -249,7 +239,7 @@ class TestVideoJobResponse:
             "veo_api_request_id": "req_12345",
             "job_status": "invalid-status",
             "progress_percentage": 50,
-            "retry_count": 0
+            "retry_count": 0,
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoJobResponse(**data)
@@ -266,7 +256,7 @@ class TestVideoDownloadResponse:
             "video_id": str(uuid4()),
             "user_id": str(uuid4()),
             "status": "completed",
-            "bytes_downloaded": 5242880  # 5MB
+            "bytes_downloaded": 5242880,  # 5MB
         }
         schema = VideoDownloadResponse(**data)
         assert schema.status == "completed"
@@ -279,7 +269,7 @@ class TestVideoDownloadResponse:
             "video_id": str(uuid4()),
             "user_id": str(uuid4()),
             "status": "invalid-status",
-            "bytes_downloaded": 0
+            "bytes_downloaded": 0,
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoDownloadResponse(**data)
@@ -292,7 +282,7 @@ class TestVideoDownloadResponse:
             "video_id": str(uuid4()),
             "user_id": str(uuid4()),
             "status": "completed",
-            "bytes_downloaded": -100
+            "bytes_downloaded": -100,
         }
         with pytest.raises(ValidationError) as exc_info:
             VideoDownloadResponse(**data)
@@ -309,7 +299,7 @@ class TestVideoFilterRequest:
             "resolution": "1080p",
             "status": "completed",
             "page": 1,
-            "limit": 50
+            "limit": 50,
         }
         schema = VideoFilterRequest(**data)
         assert schema.model == "veo-2"
@@ -320,10 +310,7 @@ class TestVideoFilterRequest:
 
     def test_video_filter_minimal(self):
         """Filter request with only required fields (page, limit)."""
-        data = {
-            "page": 1,
-            "limit": 20
-        }
+        data = {"page": 1, "limit": 20}
         schema = VideoFilterRequest(**data)
         assert schema.page == 1
         assert schema.limit == 20
@@ -333,10 +320,7 @@ class TestVideoFilterRequest:
 
     def test_video_filter_page_validation(self):
         """Page must be greater than 0."""
-        data = {
-            "page": 0,
-            "limit": 20
-        }
+        data = {"page": 0, "limit": 20}
         with pytest.raises(ValidationError) as exc_info:
             VideoFilterRequest(**data)
         assert "page" in str(exc_info.value)
@@ -344,10 +328,7 @@ class TestVideoFilterRequest:
     def test_video_filter_limit_validation(self):
         """Limit must be between 1 and 100."""
         # Test limit < 1
-        data = {
-            "page": 1,
-            "limit": 0
-        }
+        data = {"page": 1, "limit": 0}
         with pytest.raises(ValidationError) as exc_info:
             VideoFilterRequest(**data)
         assert "limit" in str(exc_info.value)
@@ -360,33 +341,21 @@ class TestVideoFilterRequest:
 
     def test_video_filter_invalid_model(self):
         """Invalid model filter should fail."""
-        data = {
-            "model": "invalid-model",
-            "page": 1,
-            "limit": 20
-        }
+        data = {"model": "invalid-model", "page": 1, "limit": 20}
         with pytest.raises(ValidationError) as exc_info:
             VideoFilterRequest(**data)
         assert "model" in str(exc_info.value)
 
     def test_video_filter_invalid_resolution(self):
         """Invalid resolution filter should fail."""
-        data = {
-            "resolution": "invalid-resolution",
-            "page": 1,
-            "limit": 20
-        }
+        data = {"resolution": "invalid-resolution", "page": 1, "limit": 20}
         with pytest.raises(ValidationError) as exc_info:
             VideoFilterRequest(**data)
         assert "resolution" in str(exc_info.value)
 
     def test_video_filter_invalid_status(self):
         """Invalid status filter should fail."""
-        data = {
-            "status": "invalid-status",
-            "page": 1,
-            "limit": 20
-        }
+        data = {"status": "invalid-status", "page": 1, "limit": 20}
         with pytest.raises(ValidationError) as exc_info:
             VideoFilterRequest(**data)
         assert "status" in str(exc_info.value)

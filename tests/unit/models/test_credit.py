@@ -1,6 +1,5 @@
 """Unit tests for Credit and CreditTransaction models."""
 
-import pytest
 from uuid import UUID, uuid4
 from datetime import datetime
 
@@ -24,7 +23,7 @@ class TestCreditModel:
             total_refunded=500,
             current_balance=7500,
             version=1,
-            last_transaction_at=last_transaction_time
+            last_transaction_at=last_transaction_time,
         )
 
         assert credit.user_id == user_id
@@ -43,7 +42,8 @@ class TestCreditModel:
         credit = Credit(user_id=user_id)
 
         assert credit.user_id == user_id
-        # Check defaults (these are applied at DB level, so may be None until saved)
+        # Check defaults (these are applied at DB level, so may be None until
+        # saved)
         assert credit.total_purchased is None or credit.total_purchased == 0
         assert credit.total_spent is None or credit.total_spent == 0
         assert credit.total_refunded is None or credit.total_refunded == 0
@@ -104,8 +104,7 @@ class TestCreditModel:
             user_id=user_id,
             total_purchased=1000,
             current_balance=1000,
-            version=0
-        )
+            version=0)
 
         # Verify version field exists and can be incremented
         assert credit.version == 0
@@ -113,7 +112,10 @@ class TestCreditModel:
         assert credit.version == 1
 
     def test_credit_balance_calculation_pattern(self):
-        """Test Credit balance calculation pattern (total_purchased - total_spent + total_refunded)."""
+        """Test Credit balance calculation pattern.
+
+        Formula: total_purchased - total_spent + total_refunded
+        """
         from app.models.credit import Credit
 
         user_id = uuid4()
@@ -122,11 +124,12 @@ class TestCreditModel:
             total_purchased=10000,
             total_spent=3000,
             total_refunded=500,
-            current_balance=7500  # 10000 - 3000 + 500
+            current_balance=7500,  # 10000 - 3000 + 500
         )
 
         # Verify the balance matches the calculation
-        expected_balance = credit.total_purchased - credit.total_spent + credit.total_refunded
+        expected_balance = credit.total_purchased - \
+            credit.total_spent + credit.total_refunded
         assert credit.current_balance == expected_balance
 
     def test_credit_reserved_credits_field(self):
@@ -183,7 +186,7 @@ class TestCreditTransactionModel:
             status="completed",
             completed_at=completed_time,
             is_reversed=False,
-            reversed_by_transaction_id=reversed_by_id
+            reversed_by_transaction_id=reversed_by_id,
         )
 
         assert transaction.user_id == user_id
@@ -206,7 +209,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
             amount=100,
-            status="pending"
+            status="pending",
         )
 
         assert transaction.user_id == user_id
@@ -231,7 +234,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=5000,
-            status="completed"
+            status="completed",
         )
         assert tx_charge.transaction_type == CreditTransactionType.CHARGE
 
@@ -240,7 +243,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
             amount=100,
-            status="completed"
+            status="completed",
         )
         assert tx_deduct.transaction_type == CreditTransactionType.DEDUCT
 
@@ -249,7 +252,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.REFUND,
             amount=200,
-            status="completed"
+            status="completed",
         )
         assert tx_refund.transaction_type == CreditTransactionType.REFUND
 
@@ -258,7 +261,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.BONUS,
             amount=1000,
-            status="completed"
+            status="completed",
         )
         assert tx_bonus.transaction_type == CreditTransactionType.BONUS
 
@@ -267,7 +270,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.ADMIN_ADJUST,
             amount=500,
-            status="completed"
+            status="completed",
         )
         assert tx_admin.transaction_type == CreditTransactionType.ADMIN_ADJUST
 
@@ -276,7 +279,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.RESERVE,
             amount=300,
-            status="pending"
+            status="pending",
         )
         assert tx_reserve.transaction_type == CreditTransactionType.RESERVE
 
@@ -285,7 +288,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CONFIRM,
             amount=300,
-            status="completed"
+            status="completed",
         )
         assert tx_confirm.transaction_type == CreditTransactionType.CONFIRM
 
@@ -294,7 +297,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.RELEASE,
             amount=300,
-            status="completed"
+            status="completed",
         )
         assert tx_release.transaction_type == CreditTransactionType.RELEASE
 
@@ -307,7 +310,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
             amount=100,  # Always positive, direction is determined by transaction_type
-            status="completed"
+            status="completed",
         )
 
         assert transaction.amount == 100
@@ -322,7 +325,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
-            status="completed"
+            status="completed",
         )
 
         # Default should be False (or None until DB save)
@@ -341,16 +344,16 @@ class TestCreditTransactionModel:
             transaction_type=CreditTransactionType.DEDUCT,
             amount=500,
             status="completed",
-            is_reversed=False
+            is_reversed=False,
         )
 
         # Reverse transaction
-        reverse_tx = CreditTransaction(
+        _ = CreditTransaction(
             user_id=user_id,
             transaction_type=CreditTransactionType.REFUND,
             amount=500,
             status="completed",
-            is_reversed=False
+            is_reversed=False,
         )
 
         # Mark original as reversed
@@ -369,7 +372,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
-            status="completed"
+            status="completed",
         )
 
         assert hasattr(transaction, "created_at")
@@ -384,7 +387,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
-            status="completed"
+            status="completed",
         )
 
         assert isinstance(user_id, UUID)
@@ -401,7 +404,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.BONUS,
             amount=100,
-            status="completed"
+            status="completed",
         )
         assert tx_no_ref.reference_id is None
 
@@ -411,7 +414,7 @@ class TestCreditTransactionModel:
             transaction_type=CreditTransactionType.CHARGE,
             amount=5000,
             reference_id="payment_456",
-            status="completed"
+            status="completed",
         )
         assert tx_with_ref.reference_id == "payment_456"
 
@@ -426,7 +429,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.DEDUCT,
             amount=50,
-            status="completed"
+            status="completed",
         )
         assert tx_no_reason.reason is None
 
@@ -436,7 +439,7 @@ class TestCreditTransactionModel:
             transaction_type=CreditTransactionType.ADMIN_ADJUST,
             amount=100,
             reason="Customer service adjustment",
-            status="completed"
+            status="completed",
         )
         assert tx_with_reason.reason == "Customer service adjustment"
 
@@ -449,7 +452,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
-            status="pending"
+            status="pending",
         )
 
         assert hasattr(transaction, "status")
@@ -468,7 +471,7 @@ class TestCreditTransactionModel:
                 user_id=user_id,
                 transaction_type=CreditTransactionType.CHARGE,
                 amount=1000,
-                status=status_value
+                status=status_value,
             )
             assert tx.status == status_value
 
@@ -483,7 +486,7 @@ class TestCreditTransactionModel:
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
             status="completed",
-            completed_at=completed_time
+            completed_at=completed_time,
         )
 
         assert hasattr(transaction, "completed_at")
@@ -500,7 +503,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.RESERVE,
             amount=500,
-            status="pending"
+            status="pending",
         )
         assert tx_pending.completed_at is None
 
@@ -511,7 +514,7 @@ class TestCreditTransactionModel:
             transaction_type=CreditTransactionType.CHARGE,
             amount=1000,
             status="completed",
-            completed_at=completed_time
+            completed_at=completed_time,
         )
         assert tx_completed.completed_at == completed_time
 
@@ -526,7 +529,7 @@ class TestCreditTransactionModel:
             amount=1000,
             status="completed",
             reference_id="ref_123",
-            reference_type="payment"
+            reference_type="payment",
         )
 
         assert hasattr(transaction, "reference_type")
@@ -543,7 +546,7 @@ class TestCreditTransactionModel:
             user_id=user_id,
             transaction_type=CreditTransactionType.BONUS,
             amount=100,
-            status="completed"
+            status="completed",
         )
         assert tx_no_type.reference_type is None
 
@@ -554,7 +557,7 @@ class TestCreditTransactionModel:
             amount=500,
             status="completed",
             reference_id="video_123",
-            reference_type="video"
+            reference_type="video",
         )
         assert tx_with_type.reference_type == "video"
 

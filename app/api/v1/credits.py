@@ -19,18 +19,14 @@ router = APIRouter(prefix="/api/v1/credits", tags=["credits"])
 
 @router.get("/balance", response_model=CreditResponse)
 async def get_balance(
-    user_id: UUID = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    user_id: UUID = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     """Get user's credit balance"""
     try:
         service = CreditService(db)
         return await service.get_balance(user_id)
     except CreditNotFound as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e.detail)
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e.detail))
 
 
 @router.get("/transactions", response_model=CreditHistoryResponse)
@@ -38,7 +34,7 @@ async def get_transactions(
     user_id: UUID = Depends(get_current_user),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Get user's credit transaction history with pagination"""
     service = CreditService(db)

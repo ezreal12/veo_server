@@ -62,6 +62,7 @@ class PaginatedResponse(BaseModel, Generic[T]):
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "items": [
@@ -101,23 +102,13 @@ class ErrorResponse(BaseModel):
 
     error: str = Field(..., description="Error type or code")
     message: str = Field(..., description="Human-readable error message")
-    status_code: int = Field(
-        ...,
-        ge=400,
-        le=599,
-        description="HTTP status code (400-599)"
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="Error timestamp (UTC)"
-    )
-    request_id: Optional[str] = Field(
-        None,
-        description="Request ID for tracking"
-    )
+    status_code: int = Field(..., ge=400, le=599, description="HTTP status code (400-599)")
+    timestamp: datetime = Field(default_factory=datetime.now, description="Error timestamp (UTC)")
+    request_id: Optional[str] = Field(None, description="Request ID for tracking")
 
     class Config:
         """Pydantic configuration."""
+
         json_schema_extra = {
             "example": {
                 "error": "ValidationError",
