@@ -20,6 +20,7 @@ from .base import (
     RefundRequestStatus,
     SystemEventSeverity,
     WebhookEventStatus,
+    GUID,
 )
 from .user import User, UserCredentials
 from .credit import Credit, CreditTransaction
@@ -32,6 +33,7 @@ __all__ = [
     # Base classes
     "Base",
     "BaseModel",
+    "GUID",
     # Enums
     "UserRole",
     "UserStatus",
