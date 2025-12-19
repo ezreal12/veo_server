@@ -1,124 +1,74 @@
 """
-User Schemas
+User-related Pydantic schemas
 
-사용자 관련 Pydantic 스키마
+사용자, 사용자 프로필, 역할 관련 스키마
 """
 
-from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import EmailStr, Field
+from typing import Optional, List
 from uuid import UUID
+from .base import UUIDTimestampedSchema, BaseSchema
 
 
-class UserResponse(BaseModel):
-    """
-    사용자 기본 응답 스키마
+class UserCreate(BaseSchema):
+    """Schema for user registration/creation"""
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=72)
+    username: str = Field(..., min_length=3, max_length=50)
 
-    API에서 사용자 정보를 반환할 때 사용
-    """
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "email": "user@example.com",
-                "username": "johndoe",
-                "role": "user",
-                "is_email_verified": True,
-                "created_at": "2025-12-10T10:30:00Z",
-            }
-        },
-    )
-
-    id: UUID
+class UserRead(UUIDTimestampedSchema):
+    """Schema for user read response"""
     email: str
     username: str
-    role: str
-    is_email_verified: bool
-    created_at: datetime
+    is_active: bool = True
+    phone_number: Optional[str] = None
 
 
-class UserUpdateRequest(BaseModel):
-    """
-    사용자 업데이트 요청 스키마
-
-    사용자 프로필 수정 시 사용
-    모든 필드는 선택사항 (부분 업데이트 지원)
-    """
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "first_name": "John",
-                "last_name": "Doe",
-                "avatar_url": "https://example.com/avatar.jpg",
-            }
-        }
-    )
-
-    first_name: Optional[str] = Field(None, max_length=128)
-    last_name: Optional[str] = Field(None, max_length=128)
-    avatar_url: Optional[str] = Field(None, max_length=512)
+class UserUpdate(BaseSchema):
+    """Schema for user update (partial)"""
+    email: Optional[EmailStr] = None
+    password: Optional[str] = Field(None, min_length=8, max_length=72)
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    is_active: Optional[bool] = None
 
 
-class UserProfileResponse(BaseModel):
-    """
-    사용자 프로필 응답 스키마
-
-    상세 프로필 정보 (크레딧 포함)
-    """
-
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "email": "user@example.com",
-                "username": "johndoe",
-                "first_name": "John",
-                "last_name": "Doe",
-                "avatar_url": "https://example.com/avatar.jpg",
-                "current_credits": 1000,
-                "role": "user",
-                "created_at": "2025-12-10T10:30:00Z",
-            }
-        },
-    )
-
-    id: UUID
-    email: str
-    username: str
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
+class UserProfileCreate(BaseSchema):
+    """Schema for user profile creation"""
+    first_name: str = Field(..., max_length=100)
+    last_name: str = Field(..., max_length=100)
+    phone_number: Optional[str] = Field(None, max_length=20)
     avatar_url: Optional[str] = None
-    current_credits: int
-    role: str
-    created_at: datetime
+    company: Optional[str] = Field(None, max_length=200)
 
 
-class UserListResponse(BaseModel):
-    """
-    사용자 목록 응답 스키마
+class UserProfileRead(UUIDTimestampedSchema):
+    """Schema for user profile read response"""
+    user_id: UUID
+    first_name: str
+    last_name: str
+    phone_number: Optional[str]
+    avatar_url: Optional[str]
+    company: Optional[str]
 
-    사용자 목록 조회 시 사용 (간단한 정보만 포함)
-    """
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "email": "user@example.com",
-                "username": "johndoe",
-                "role": "user",
-                "created_at": "2025-12-10T10:30:00Z",
-            }
-        },
-    )
+class UserProfileUpdate(BaseSchema):
+    """Schema for user profile update"""
+    first_name: Optional[str] = Field(None, max_length=100)
+    last_name: Optional[str] = Field(None, max_length=100)
+    phone_number: Optional[str] = Field(None, max_length=20)
+    avatar_url: Optional[str] = None
+    company: Optional[str] = Field(None, max_length=200)
 
-    id: UUID
-    email: str
-    username: str
-    role: str
-    created_at: datetime
+
+class RoleRead(UUIDTimestampedSchema):
+    """Schema for role read response"""
+    name: str
+    permissions: List[str]
+
+
+class UserRoleCreate(BaseSchema):
+    """Schema for assigning role to user"""
+    user_id: UUID
+    role_id: UUID
+    assigned_by_id: Optional[UUID] = None
