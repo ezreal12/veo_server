@@ -1,10 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from uuid import UUID
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
+from app.models import User
 from app.schemas.user import UserCreate, UserRead, UserUpdate
+from app.schemas.auth import UserSignupRequest, UserLoginRequest, TokenResponse
 from app.services.auth import AuthService
 
 router = APIRouter(
@@ -40,8 +43,16 @@ async def register(
     - **username**: Username
     - **created_at**: Registration timestamp
     """
-    user = await AuthService.register_user(db, user_data)
-    return {"data": user.model_dump()}
+    # Convert UserCreate to UserSignupRequest
+    signup_req = UserSignupRequest(
+        email=user_data.email,
+        username=user_data.username,
+        password=user_data.password,
+    )
+
+    auth_service = AuthService(db)
+    user_response = await auth_service.register(signup_req)
+    return {"data": user_response.model_dump()}
 
 
 @router.post(
@@ -50,7 +61,7 @@ async def register(
     responses={401: {"description": "Invalid credentials"}}
 )
 async def login(
-    credentials: dict,
+    credentials: UserLoginRequest,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -62,30 +73,21 @@ async def login(
 
     Returns:
     - **access_token**: JWT access token (15 min expiry)
-    - **refresh_token**: JWT refresh token (7 day expiry)
     - **token_type**: Always "bearer"
-    - **user**: User information
+    - **expires_in**: Token expiry time in seconds
+    - **user_id**: Authenticated user ID
     """
-    email = credentials.get("email")
-    password = credentials.get("password")
-
-    if not email or not password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email and password are required"
-        )
-
-    result = await AuthService.login_user(db, email, password)
-    return {"data": result}
+    auth_service = AuthService(db)
+    token_response = await auth_service.login(credentials)
+    return {"data": token_response.model_dump()}
 
 
 @router.get(
     "/me",
     response_model=dict,
-    dependencies=[Depends(get_current_user)]
 )
 async def get_me(
-    current_user: dict = Depends(get_current_user),
+    current_user_id: UUID = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -99,14 +101,21 @@ async def get_me(
     - **username**: Username
     - **is_active**: Account active status
     """
-    user_id = UUID(current_user["user_id"])
-    user = await AuthService.get_current_user(db, current_user["token"])
+    # Fetch the current user from the database
+    result = await db.execute(select(User).where(User.id == current_user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found"
+        )
 
     return {
         "data": UserRead(
             id=user.id,
             email=user.email,
-            username=user.email.split('@')[0],
+            username=user.username,
             is_active=user.is_active,
             created_at=user.created_at,
             updated_at=user.updated_at
