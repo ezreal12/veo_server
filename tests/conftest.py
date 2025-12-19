@@ -68,8 +68,22 @@ async def test_db() -> AsyncGenerator:
         autoflush=False,
     )
 
-    # No need to override dependency for unit tests
-    # Only integration/API tests need app.main import
+    # Unit test mode: Can run independently
+    # Integration test mode: Requires app.main to override dependencies
+
+    try:
+        from app.core.database import get_db
+        from app.main import app
+
+        async def override_get_db():
+            async with async_session() as session:
+                yield session
+
+        # Override dependency if app exists
+        app.dependency_overrides[get_db] = override_get_db
+    except ImportError:
+        # Unit test only mode - no app integration
+        pass
 
     yield async_session
 
