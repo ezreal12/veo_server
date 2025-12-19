@@ -5,7 +5,7 @@ VEO Server - Payment Schemas
 """
 
 from pydantic import Field
-from typing import Optional, Literal
+from typing import Optional, Literal, List
 from uuid import UUID
 from decimal import Decimal
 from datetime import datetime
@@ -74,3 +74,41 @@ class SubscriptionRead(UUIDTimestampedSchema):
     plan_type: str
     status: Literal["ACTIVE", "CANCELLED", "EXPIRED", "TRIAL"]
     current_period_end: Optional[datetime] = None
+
+
+class RefundRequestCreate(BaseSchema):
+    """Schema for refund request creation"""
+    payment_id: UUID
+    requested_amount_usd: Decimal = Field(..., decimal_places=2, gt=0)
+    reason: Literal["TECHNICAL_ISSUE", "USER_REQUEST", "OTHER"]
+    description: Optional[str] = Field(None, max_length=2048)
+
+
+class RefundRequestRead(UUIDTimestampedSchema):
+    """Schema for refund request read response"""
+    payment_id: UUID
+    user_id: UUID
+    requested_amount_usd: Decimal
+    reason: str
+    description: Optional[str]
+    status: Literal["PENDING", "APPROVED", "REJECTED", "COMPLETED", "FAILED"]
+    approved_amount_usd: Optional[Decimal] = None
+    reviewed_by_admin_id: Optional[UUID] = None
+    reviewed_at: Optional[datetime] = None
+    review_notes: Optional[str] = None
+    completed_at: Optional[datetime] = None
+
+
+class PaginatedPaymentResponse(BaseSchema):
+    """Schema for paginated payment response"""
+    items: List['PaymentRead']
+    total: int
+    page: int = Field(..., ge=1)
+    page_size: int = Field(..., ge=1, le=100)
+    total_pages: int = Field(..., ge=0)
+
+
+# Aliases for backward compatibility
+PaymentCreateRequest = PaymentCreate
+PaymentResponse = PaymentRead
+RefundRequestResponse = RefundRequestRead

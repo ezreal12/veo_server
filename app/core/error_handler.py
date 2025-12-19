@@ -7,18 +7,16 @@ from jose.exceptions import JWTError
 import logging
 
 from app.core.exceptions import (
-    AppException,
     NotFound,
     UserNotFound,
-    UserAlreadyExists,
+    DuplicateEmail,
     Unauthorized,
     InsufficientPermissions,
     TokenExpired,
     PaymentNotFound,
     VideoNotFound,
-    InsufficientCredits,
+    InsufficientCredit,
     CreditNotFound,
-    DuplicateEmail,
     InvalidCredentials,
     AdminActionError,
     PaymentProcessingError,
@@ -107,16 +105,6 @@ def register_exception_handlers(app: FastAPI) -> None:
             details={"error": str(exc.detail)}
         )
 
-    @app.exception_handler(UserAlreadyExists)
-    async def user_already_exists_handler(request: Request, exc: UserAlreadyExists):
-        """Handle UserAlreadyExists exceptions."""
-        return create_error_response(
-            status_code=409,
-            error_code="USER_ALREADY_EXISTS",
-            message=str(exc.detail),
-            details={"email": exc.extra.get("email", "")}
-        )
-
     @app.exception_handler(DuplicateEmail)
     async def duplicate_email_handler(request: Request, exc: DuplicateEmail):
         """Handle DuplicateEmail exceptions."""
@@ -177,9 +165,9 @@ def register_exception_handlers(app: FastAPI) -> None:
             details={}
         )
 
-    @app.exception_handler(InsufficientCredits)
-    async def insufficient_credits_handler(request: Request, exc: InsufficientCredits):
-        """Handle InsufficientCredits exceptions."""
+    @app.exception_handler(InsufficientCredit)
+    async def insufficient_credit_handler(request: Request, exc: InsufficientCredit):
+        """Handle InsufficientCredit exceptions."""
         return create_error_response(
             status_code=409,
             error_code="INSUFFICIENT_CREDIT",

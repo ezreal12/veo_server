@@ -72,3 +72,7 @@ class UserRoleCreate(BaseSchema):
     user_id: UUID
     role_id: UUID
     assigned_by_id: Optional[UUID] = None
+
+
+# Alias for backward compatibility
+UserResponse = UserRead

@@ -5,7 +5,7 @@ Video template, video generation, and rendering validation schemas.
 """
 
 from pydantic import Field
-from typing import Optional, Literal, Dict, Any
+from typing import Optional, Literal, Dict, Any, List
 from uuid import UUID
 from datetime import datetime
 from .base import UUIDTimestampedSchema, BaseSchema
@@ -108,3 +108,9 @@ class VideoRenderingRead(UUIDTimestampedSchema):
     status: Literal["pending", "processing", "completed", "failed"]
     progress: int = Field(..., ge=0, le=100)
     output_url: Optional[str] = None
+
+
+# Aliases for backward compatibility
+VideoResponse = VideoRead
+VideosListResponse = List[VideoRead]
+VideoCreateRequest = VideoCreate

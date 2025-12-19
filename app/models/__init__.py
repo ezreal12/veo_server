@@ -28,6 +28,7 @@ from .video import Video, VideoJob, VideoDownload
 from .payment import Payment, PaymentTransaction, RefundRequest
 from .logging import AuditLog, SystemEvent, RateLimitLog
 from .webhook import WebhookEvent
+from .system import AdminAction, SystemConfig, FeatureFlag
 
 __all__ = [
     # Base classes
@@ -64,4 +65,8 @@ __all__ = [
     "SystemEvent",
     "RateLimitLog",
     "WebhookEvent",
+    # System models (Admin, Config, Feature Flags)
+    "AdminAction",
+    "SystemConfig",
+    "FeatureFlag",
 ]

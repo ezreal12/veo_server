@@ -37,3 +37,9 @@ class CreditTransactionRead(UUIDTimestampedSchema):
     amount: int
     reason: Optional[str]
     reference_id: Optional[str]
+
+
+# Aliases for backward compatibility
+CreditResponse = CreditRead
+CreditHistoryResponse = List[CreditTransactionRead]
+CreditTransactionResponse = CreditTransactionRead
