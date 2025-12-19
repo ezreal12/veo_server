@@ -1,5 +1,7 @@
 from logging.config import fileConfig
 import os
+import sys
+from pathlib import Path
 from dotenv import load_dotenv
 
 from sqlalchemy import engine_from_config
@@ -7,8 +9,14 @@ from sqlalchemy import pool
 
 from alembic import context
 
-# Load environment variables
+# Add app to path (main's approach)
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+# Load environment variables (dev_b's approach)
 load_dotenv()
+
+# Import Base from central location (main's approach)
+from app.core.database import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -19,33 +27,24 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Import all models for autogenerate support
-from app.models.base import Base
-from app.models import *
-
 # Set target metadata for autogenerate
 target_metadata = Base.metadata
 
-# Override sqlalchemy.url from environment variable
-database_url = os.getenv('DATABASE_URL')
+# Override sqlalchemy.url from environment variable (dev_b's approach)
+database_url = os.getenv("DATABASE_URL")
 if database_url:
     # Convert asyncpg to psycopg2 for Alembic
-    database_url = database_url.replace('postgresql+asyncpg://', 'postgresql+psycopg2://')
-    config.set_main_option('sqlalchemy.url', database_url)
+    database_url = database_url.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
+    config.set_main_option("sqlalchemy.url", database_url)
 else:
-    # Construct from individual environment variables
-    postgres_user = os.getenv('POSTGRES_USER', 'postgres')
-    postgres_password = os.getenv('POSTGRES_PASSWORD', 'postgres')
-    postgres_host = os.getenv('POSTGRES_HOST', 'localhost')
-    postgres_port = os.getenv('POSTGRES_PORT', '5432')
-    postgres_db = os.getenv('POSTGRES_DB', 'veo_db')
-    database_url = f'postgresql+psycopg2://{postgres_user}:{postgres_password}@{postgres_host}:{postgres_port}/{postgres_db}'
-    config.set_main_option('sqlalchemy.url', database_url)
-
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+    # Construct from individual environment variables (dev_b's approach)
+    postgres_user = os.getenv("POSTGRES_USER", "postgres")
+    postgres_password = os.getenv("POSTGRES_PASSWORD", "postgres")
+    postgres_host = os.getenv("POSTGRES_HOST", "localhost")
+    postgres_port = os.getenv("POSTGRES_PORT", "5432")
+    postgres_db = os.getenv("POSTGRES_DB", "veo_db")
+    database_url = f"postgresql+psycopg2://{postgres_user}:{postgres_password}@{postgres_host}:{postgres_port}/{postgres_db}"
+    config.set_main_option("sqlalchemy.url", database_url)
 
 
 def run_migrations_offline() -> None:
