@@ -1,220 +1,110 @@
-"""Video schemas for API requests and responses.
+"""
+VEO Server - Video Schemas
 
-This module provides:
-- VideoCreateRequest: Video creation request
-- VideoResponse: Basic video information response
-- VideoListResponse: Simplified list response
-- VideosListResponse: Paginated list response
-- VideoJobResponse: Video job tracking response
-- VideoDownloadResponse: Download tracking response
-- VideoFilterRequest: Filter/search request
+Video template, video generation, and rendering validation schemas.
 """
 
-from datetime import datetime
-from typing import List, Optional
+from pydantic import Field
+from typing import Optional, Literal, Dict, Any
 from uuid import UUID
-
-from pydantic import BaseModel, Field
-
-from app.models.base import (
-    VideoModel,
-    VideoResolution,
-    VideoStatus,
-    VideoJobStatus,
-    VideoDownloadStatus,
-)
+from datetime import datetime
+from .base import UUIDTimestampedSchema, BaseSchema
 
 
-class VideoCreateRequest(BaseModel):
-    """Video creation request schema.
+class VideoTemplateCreate(BaseSchema):
+    """Schema for video template creation.
 
-    Used when a user requests to generate a new video.
+    Used in POST /video-templates requests.
     """
-
-    title: str = Field(..., min_length=1, max_length=255)
-    prompt: str = Field(..., min_length=1, max_length=2048)
-    model: VideoModel
-    resolution: VideoResolution
-    credit_cost: Optional[int] = Field(default=None, ge=0)
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "title": "Beautiful Sunset",
-                "prompt": "A beautiful sunset over the ocean with gentle waves",
-                "model": "veo-2",
-                "resolution": "720p",
-                "credit_cost": 1000,
-            }
-        }
+    name: str = Field(..., max_length=200)
+    description: Optional[str] = None
+    thumbnail_url: Optional[str] = None
+    is_public: bool = True
 
 
-class VideoResponse(BaseModel):
-    """Video response schema.
+class VideoTemplateRead(UUIDTimestampedSchema):
+    """Schema for video template read response.
 
-    Returns complete video information including status and metadata.
+    Used in GET /video-templates/{id} responses.
     """
+    name: str
+    description: Optional[str]
+    thumbnail_url: Optional[str]
+    is_public: bool
 
-    id: UUID
+
+class VideoTemplateUpdate(BaseSchema):
+    """Schema for video template update.
+
+    Used in PATCH /video-templates/{id} requests.
+    All fields are optional for partial updates.
+    """
+    name: Optional[str] = Field(None, max_length=200)
+    description: Optional[str] = None
+    thumbnail_url: Optional[str] = None
+    is_public: Optional[bool] = None
+
+
+class VideoCreate(BaseSchema):
+    """Schema for video creation.
+
+    Used in POST /videos requests.
+    """
     user_id: UUID
+    template_id: Optional[UUID] = None
+    title: str = Field(..., max_length=200)
+    prompt: str = Field(..., max_length=2000)
+    duration: int = Field(..., ge=1, le=300)
+    resolution: Literal["720p", "1080p", "2K", "4K"]
+    model: Literal["google_veo", "openai_sora"]
+
+
+class VideoRead(UUIDTimestampedSchema):
+    """Schema for video read response.
+
+    Used in GET /videos/{id} responses.
+    """
+    user_id: UUID
+    template_id: Optional[UUID] = None
     title: str
     prompt: str
-    model: VideoModel
-    resolution: VideoResolution
-    status: VideoStatus
-    s3_key: Optional[str] = None
-    credit_cost: int
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "user_id": "550e8400-e29b-41d4-a716-446655440001",
-                "title": "Beautiful Sunset",
-                "prompt": "A beautiful sunset over the ocean",
-                "model": "veo-2",
-                "resolution": "720p",
-                "status": "completed",
-                "s3_key": "videos/550e8400-e29b-41d4-a716-446655440000.mp4",
-                "credit_cost": 1000,
-                "created_at": "2025-12-10T10:00:00Z",
-            }
-        }
+    duration: int
+    resolution: str
+    model: str
+    status: Literal["draft", "queued", "processing", "completed", "failed"]
+    video_metadata: Optional[Dict[str, Any]] = None
 
 
-class VideoListResponse(BaseModel):
-    """Video list response schema.
+class VideoUpdate(BaseSchema):
+    """Schema for video update.
 
-    Simplified response for list/search operations.
+    Used in PATCH /videos/{id} requests.
+    All fields are optional for partial updates.
     """
-
-    id: UUID
-    title: str
-    status: VideoStatus
-    created_at: datetime
-    download_count: int
-
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "title": "Beautiful Sunset",
-                "status": "completed",
-                "created_at": "2025-12-10T10:00:00Z",
-                "download_count": 5,
-            }
-        }
+    title: Optional[str] = Field(None, max_length=200)
+    prompt: Optional[str] = Field(None, max_length=2000)
+    status: Optional[Literal["draft", "queued", "processing", "completed", "failed"]] = None
 
 
-class VideosListResponse(BaseModel):
-    """Paginated video list response schema.
+class VideoGenerationRead(UUIDTimestampedSchema):
+    """Schema for video generation read response.
 
-    Returns video list with pagination metadata.
+    Used in GET /video-generations/{id} responses.
     """
-
-    videos: List[VideoResponse] = Field(default_factory=list, description="List of videos")
-    total: int = Field(..., ge=0, description="Total number of videos")
-    page: int = Field(..., gt=0, description="Current page number")
-    page_size: int = Field(..., gt=0, description="Page size")
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "videos": [
-                    {
-                        "id": "550e8400-e29b-41d4-a716-446655440000",
-                        "user_id": "660e8400-e29b-41d4-a716-446655440001",
-                        "title": "Beautiful Sunset",
-                        "prompt": "A beautiful sunset over the ocean",
-                        "model": "veo-2",
-                        "resolution": "720p",
-                        "status": "completed",
-                        "s3_key": "videos/550e8400.mp4",
-                        "credit_cost": 1000,
-                        "created_at": "2025-12-10T10:00:00Z",
-                    }
-                ],
-                "total": 10,
-                "page": 1,
-                "page_size": 10,
-            }
-        }
-
-
-class VideoJobResponse(BaseModel):
-    """Video job tracking response schema.
-
-    Returns information about video generation job status and progress.
-    """
-
-    id: UUID
     video_id: UUID
-    veo_api_request_id: str
-    job_status: VideoJobStatus
-    progress_percentage: int = Field(..., ge=0, le=100)
-    retry_count: int = Field(..., ge=0)
-
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "video_id": "550e8400-e29b-41d4-a716-446655440001",
-                "veo_api_request_id": "req_12345",
-                "job_status": "processing",
-                "progress_percentage": 75,
-                "retry_count": 0,
-            }
-        }
+    status: Literal["pending", "processing", "success", "failed"]
+    generation_metadata: Optional[Dict[str, Any]] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
 
 
-class VideoDownloadResponse(BaseModel):
-    """Video download tracking response schema.
+class VideoRenderingRead(UUIDTimestampedSchema):
+    """Schema for video rendering read response.
 
-    Returns information about video download status and statistics.
+    Used in GET /video-renderings/{id} responses.
     """
-
-    id: UUID
     video_id: UUID
-    user_id: UUID
-    status: VideoDownloadStatus
-    bytes_downloaded: int = Field(..., ge=0)
-
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
-            "example": {
-                "id": "550e8400-e29b-41d4-a716-446655440000",
-                "video_id": "550e8400-e29b-41d4-a716-446655440001",
-                "user_id": "550e8400-e29b-41d4-a716-446655440002",
-                "status": "completed",
-                "bytes_downloaded": 5242880,
-            }
-        }
-
-
-class VideoFilterRequest(BaseModel):
-    """Video filter/search request schema.
-
-    Used for filtering and pagination in video list operations.
-    """
-
-    model: Optional[VideoModel] = None
-    resolution: Optional[VideoResolution] = None
-    status: Optional[VideoStatus] = None
-    page: int = Field(..., gt=0)
-    limit: int = Field(..., ge=1, le=100)
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "model": "veo-2",
-                "resolution": "1080p",
-                "status": "completed",
-                "page": 1,
-                "limit": 50,
-            }
-        }
+    format: Literal["mp4", "webm", "mov"]
+    status: Literal["pending", "processing", "completed", "failed"]
+    progress: int = Field(..., ge=0, le=100)
+    output_url: Optional[str] = None
