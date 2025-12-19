@@ -1,26 +1,77 @@
-"""
-VEO Server - Global Exception Handler
-
-FastAPI 글로벌 예외 핸들러
-"""
-
-import logging
-from datetime import datetime
+# app/core/error_handler.py
+from datetime import datetime, timezone
 from uuid import uuid4
-
 from fastapi import FastAPI, Request, status, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
+from jose.exceptions import JWTError
+import logging
 
-from app.core.exceptions import VeoException
-
+from app.core.exceptions import (
+    AppException,
+    NotFound,
+    UserNotFound,
+    UserAlreadyExists,
+    Unauthorized,
+    InsufficientPermissions,
+    TokenExpired,
+    PaymentNotFound,
+    VideoNotFound,
+    InsufficientCredits,
+    CreditNotFound,
+    DuplicateEmail,
+    InvalidCredentials,
+    AdminActionError,
+    PaymentProcessingError,
+    RefundRequestError,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def register_exception_handlers(app: FastAPI) -> None:
+def create_error_response(
+    status_code: int,
+    error_code: str,
+    message: str,
+    details: dict,
+    trace_id: str = None
+) -> JSONResponse:
+    """Create structured error response with tracing.
+
+    Args:
+        status_code: HTTP status code
+        error_code: Application error code
+        message: Human-readable error message
+        details: Additional error details
+        trace_id: Optional trace ID for logging
+
+    Returns:
+        JSONResponse with formatted error
     """
-    Register all exception handlers to the FastAPI app.
+    if not trace_id:
+        trace_id = str(uuid4())
+
+    # Log the error with trace ID
+    logger.error(
+        f"{error_code}: {message}",
+        extra={"trace_id": trace_id, "status_code": status_code}
+    )
+
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "error": {
+                "code": error_code,
+                "message": message,
+                "details": details
+            },
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "request_id": f"req_{uuid4().hex[:12]}"
+        }
+    )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    """Register all exception handlers to the FastAPI app.
 
     Args:
         app: FastAPI application instance
@@ -29,76 +80,171 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException):
         """Handle HTTPException and return ErrorResponse format."""
-        from datetime import timezone
-
-        return JSONResponse(
+        return create_error_response(
             status_code=exc.status_code,
-            content={
-                "status_code": exc.status_code,
-                "message": exc.detail,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "details": None,
-            },
+            error_code="HTTP_ERROR",
+            message=exc.detail,
+            details=None,
         )
 
-    @app.exception_handler(VeoException)
-    async def veo_exception_handler(request: Request, exc: VeoException):
-        """Handle VeoException and return formatted error response."""
-        trace_id = str(uuid4())
-        logger.error(
-            f"VeoException: {exc.error_code} - {exc.detail}",
-            extra={"trace_id": trace_id, "path": request.url.path},
+    @app.exception_handler(NotFound)
+    async def not_found_handler(request: Request, exc: NotFound):
+        """Handle NotFound exceptions."""
+        return create_error_response(
+            status_code=404,
+            error_code="NOT_FOUND",
+            message=str(exc.detail),
+            details={"error": str(exc.detail)}
         )
 
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "status": "error",
-                "error": {
-                    "code": exc.error_code,
-                    "message": exc.detail,
-                    "details": exc.extra,
-                },
-                "meta": {
-                    "timestamp": datetime.utcnow().isoformat(),
-                    "trace_id": trace_id,
-                },
-            },
+    @app.exception_handler(UserNotFound)
+    async def user_not_found_handler(request: Request, exc: UserNotFound):
+        """Handle UserNotFound exceptions."""
+        return create_error_response(
+            status_code=404,
+            error_code="USER_NOT_FOUND",
+            message=str(exc.detail),
+            details={"error": str(exc.detail)}
         )
 
-    @app.exception_handler(ValidationError)
-    async def validation_exception_handler(request: Request, exc: ValidationError):
-        """Handle Pydantic ValidationError."""
-        trace_id = str(uuid4())
-        logger.warning(
-            f"Validation error on {request.url.path}",
-            extra={"trace_id": trace_id, "errors": exc.errors()},
+    @app.exception_handler(UserAlreadyExists)
+    async def user_already_exists_handler(request: Request, exc: UserAlreadyExists):
+        """Handle UserAlreadyExists exceptions."""
+        return create_error_response(
+            status_code=409,
+            error_code="USER_ALREADY_EXISTS",
+            message=str(exc.detail),
+            details={"email": exc.extra.get("email", "")}
         )
 
-        errors = []
-        for error in exc.errors():
-            errors.append(
-                {
-                    "field": ".".join(str(x) for x in error["loc"]),
-                    "message": error["msg"],
-                    "type": error["type"],
-                }
-            )
+    @app.exception_handler(DuplicateEmail)
+    async def duplicate_email_handler(request: Request, exc: DuplicateEmail):
+        """Handle DuplicateEmail exceptions."""
+        return create_error_response(
+            status_code=409,
+            error_code="USER_ALREADY_EXISTS",
+            message=str(exc.detail),
+            details={"email": exc.extra.get("email", "")}
+        )
 
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            content={
-                "status": "error",
-                "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Request validation failed",
-                    "details": {"errors": errors},
-                },
-                "meta": {
-                    "timestamp": datetime.utcnow().isoformat(),
-                    "trace_id": trace_id,
-                },
-            },
+    @app.exception_handler(InvalidCredentials)
+    async def invalid_credentials_handler(request: Request, exc: InvalidCredentials):
+        """Handle InvalidCredentials exceptions."""
+        return create_error_response(
+            status_code=401,
+            error_code="INVALID_CREDENTIALS",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(Unauthorized)
+    async def unauthorized_handler(request: Request, exc: Unauthorized):
+        """Handle Unauthorized exceptions."""
+        return create_error_response(
+            status_code=401,
+            error_code="UNAUTHORIZED",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(InsufficientPermissions)
+    async def insufficient_permissions_handler(request: Request, exc: InsufficientPermissions):
+        """Handle InsufficientPermissions exceptions."""
+        return create_error_response(
+            status_code=403,
+            error_code="INSUFFICIENT_PERMISSIONS",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(TokenExpired)
+    async def token_expired_handler(request: Request, exc: TokenExpired):
+        """Handle TokenExpired exceptions."""
+        return create_error_response(
+            status_code=401,
+            error_code="TOKEN_EXPIRED",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(JWTError)
+    async def jwt_error_handler(request: Request, exc: JWTError):
+        """Handle JWT errors."""
+        return create_error_response(
+            status_code=401,
+            error_code="INVALID_TOKEN",
+            message="Invalid or malformed token",
+            details={}
+        )
+
+    @app.exception_handler(InsufficientCredits)
+    async def insufficient_credits_handler(request: Request, exc: InsufficientCredits):
+        """Handle InsufficientCredits exceptions."""
+        return create_error_response(
+            status_code=409,
+            error_code="INSUFFICIENT_CREDIT",
+            message=str(exc.detail),
+            details={"available": exc.extra.get("available", 0)}
+        )
+
+    @app.exception_handler(CreditNotFound)
+    async def credit_not_found_handler(request: Request, exc: CreditNotFound):
+        """Handle CreditNotFound exceptions."""
+        return create_error_response(
+            status_code=404,
+            error_code="CREDIT_NOT_FOUND",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(PaymentNotFound)
+    async def payment_not_found_handler(request: Request, exc: PaymentNotFound):
+        """Handle PaymentNotFound exceptions."""
+        return create_error_response(
+            status_code=404,
+            error_code="PAYMENT_NOT_FOUND",
+            message=str(exc.detail),
+            details={"payment_id": exc.extra.get("payment_id", "")}
+        )
+
+    @app.exception_handler(VideoNotFound)
+    async def video_not_found_handler(request: Request, exc: VideoNotFound):
+        """Handle VideoNotFound exceptions."""
+        return create_error_response(
+            status_code=404,
+            error_code="VIDEO_NOT_FOUND",
+            message=str(exc.detail),
+            details={"video_id": exc.extra.get("video_id", "")}
+        )
+
+    @app.exception_handler(AdminActionError)
+    async def admin_action_error_handler(request: Request, exc: AdminActionError):
+        """Handle AdminActionError exceptions."""
+        return create_error_response(
+            status_code=400,
+            error_code="ADMIN_ACTION_ERROR",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(PaymentProcessingError)
+    async def payment_processing_error_handler(request: Request, exc: PaymentProcessingError):
+        """Handle PaymentProcessingError exceptions."""
+        return create_error_response(
+            status_code=502,
+            error_code="PAYMENT_PROCESSING_ERROR",
+            message=str(exc.detail),
+            details={}
+        )
+
+    @app.exception_handler(RefundRequestError)
+    async def refund_request_error_handler(request: Request, exc: RefundRequestError):
+        """Handle RefundRequestError exceptions."""
+        return create_error_response(
+            status_code=400,
+            error_code="REFUND_ERROR",
+            message=str(exc.detail),
+            details={}
         )
 
     @app.exception_handler(Exception)
@@ -107,23 +253,15 @@ def register_exception_handlers(app: FastAPI) -> None:
         trace_id = str(uuid4())
         logger.exception(
             f"Unhandled exception on {request.url.path}: {str(exc)}",
-            extra={"trace_id": trace_id},
+            extra={"trace_id": trace_id, "path": request.url.path}
         )
 
-        return JSONResponse(
+        return create_error_response(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={
-                "status": "error",
-                "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "Internal server error",
-                    "details": {},
-                },
-                "meta": {
-                    "timestamp": datetime.utcnow().isoformat(),
-                    "trace_id": trace_id,
-                },
-            },
+            error_code="INTERNAL_ERROR",
+            message="Internal server error",
+            details={},
+            trace_id=trace_id
         )
 
 
