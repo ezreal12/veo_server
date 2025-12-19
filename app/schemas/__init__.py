@@ -4,78 +4,100 @@ VEO Server - Schemas Module
 Pydantic 데이터 검증 및 직렬화 스키마
 """
 
-from .auth import UserSignupRequest, UserLoginRequest, TokenResponse
-from .user import UserResponse, UserUpdateRequest, UserProfileResponse, UserListResponse
-from .credit import (
-    CreditResponse,
-    CreditTransactionResponse,
-    CreditPurchaseRequest,
-    CreditHistoryResponse,
+from .base import (
+    BaseSchema,
+    TimestampedSchema,
+    UUIDSchema,
+    UUIDTimestampedSchema,
 )
-from .payment import (
-    PaymentCreateRequest,
-    PaymentResponse,
-    RefundRequestCreate,
-    RefundRequestResponse,
-    PaginatedPaymentResponse,
+from .user import (
+    UserCreate,
+    UserRead,
+    UserUpdate,
+    UserProfileCreate,
+    UserProfileRead,
+    UserProfileUpdate,
+    RoleRead,
+    UserRoleCreate,
+)
+from .credit import (
+    CreditRead,
+    CreditUpdate,
+    CreditTransactionCreate,
+    CreditTransactionRead,
 )
 from .video import (
-    VideoCreateRequest,
-    VideoResponse,
-    VideoListResponse,
-    VideoJobResponse,
-    VideoDownloadResponse,
-    VideoFilterRequest,
+    VideoTemplateCreate,
+    VideoTemplateRead,
+    VideoTemplateUpdate,
+    VideoCreate,
+    VideoRead,
+    VideoUpdate,
+    VideoGenerationRead,
+    VideoRenderingRead,
 )
-from .admin import (
-    AdminDashboardResponse,
-    AdminUserListResponse,
-    AdminVideoListResponse,
-    AdminPaymentListResponse,
-    AdminSystemStatsResponse,
-    AdminAuditLogResponse,
+from .payment import (
+    PaymentMethodCreate,
+    PaymentMethodRead,
+    PaymentMethodUpdate,
+    PaymentCreate,
+    PaymentRead,
+    InvoiceRead,
+    SubscriptionCreate,
+    SubscriptionRead,
 )
-from .common import (
-    PaginatedResponse,
-    ErrorResponse,
+from .system import (
+    AdminActionRead,
+    APIKeyCreate,
+    APIKeyRead,
+    WebhookEventRead,
+    SystemConfigRead,
+    FeatureFlagRead,
 )
 
 __all__ = [
-    # Auth
-    "UserSignupRequest",
-    "UserLoginRequest",
-    "TokenResponse",
-    # User
-    "UserResponse",
-    "UserUpdateRequest",
-    "UserProfileResponse",
-    "UserListResponse",
-    # Credit
-    "CreditResponse",
-    "CreditTransactionResponse",
-    "CreditPurchaseRequest",
-    "CreditHistoryResponse",
-    # Payment
-    "PaymentCreateRequest",
-    "PaymentResponse",
-    "RefundRequestCreate",
-    "RefundRequestResponse",
-    "PaginatedPaymentResponse",
-    # Video
-    "VideoCreateRequest",
-    "VideoResponse",
-    "VideoListResponse",
-    "VideoJobResponse",
-    "VideoDownloadResponse",
-    "VideoFilterRequest",
-    # Admin
-    "AdminDashboardResponse",
-    "AdminUserListResponse",
-    "AdminVideoListResponse",
-    "AdminPaymentListResponse",
-    "AdminSystemStatsResponse",
-    "AdminAuditLogResponse",
-    # Common
-    "PaginatedResponse",
-    "ErrorResponse",
+    # Base schemas
+    "BaseSchema",
+    "TimestampedSchema",
+    "UUIDSchema",
+    "UUIDTimestampedSchema",
+    # User schemas (8)
+    "UserCreate",
+    "UserRead",
+    "UserUpdate",
+    "UserProfileCreate",
+    "UserProfileRead",
+    "UserProfileUpdate",
+    "RoleRead",
+    "UserRoleCreate",
+    # Credit schemas (4)
+    "CreditRead",
+    "CreditUpdate",
+    "CreditTransactionCreate",
+    "CreditTransactionRead",
+    # Video schemas (8)
+    "VideoTemplateCreate",
+    "VideoTemplateRead",
+    "VideoTemplateUpdate",
+    "VideoCreate",
+    "VideoRead",
+    "VideoUpdate",
+    "VideoGenerationRead",
+    "VideoRenderingRead",
+    # Payment schemas (8)
+    "PaymentMethodCreate",
+    "PaymentMethodRead",
+    "PaymentMethodUpdate",
+    "PaymentCreate",
+    "PaymentRead",
+    "InvoiceRead",
+    "SubscriptionCreate",
+    "SubscriptionRead",
+    # System schemas (6)
+    "AdminActionRead",
+    "APIKeyCreate",
+    "APIKeyRead",
+    "WebhookEventRead",
+    "SystemConfigRead",
+    "FeatureFlagRead",
 ]
