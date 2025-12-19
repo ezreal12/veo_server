@@ -6,16 +6,28 @@ Sets up: routers, middleware, error handlers, CORS
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Import routers from main's structure
+from app.routers import (
+    auth_router,
+    videos_router,
+    credits_router,
+    payments_router,
+    admin_router
+)
+
+# Import error handler and middleware from dev_b
 from app.core.error_handler import register_exception_handlers
 from app.core.middleware import RateLimitMiddleware
-from app.api.v1 import auth, credits, videos, payments, webhooks
 
 # Create FastAPI app
 app = FastAPI(
-    title="VEO Server API", version="1.0.0", description="Video generation API powered by VEO"
+    title="VEO Server API",
+    version="1.0.0",
+    description="Video generation API powered by VEO"
 )
 
-# Add rate limiting middleware (BEFORE CORS)
+# Add rate limiting middleware BEFORE CORS (dev_b's approach)
+# This ensures rate limits are checked first
 app.add_middleware(RateLimitMiddleware)
 
 # Add CORS middleware
@@ -27,18 +39,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register routers
-app.include_router(auth.router)
-app.include_router(credits.router)
-app.include_router(videos.router)
-app.include_router(payments.router)
-app.include_router(webhooks.router)
+# Register routers (main's structure)
+app.include_router(auth_router)
+app.include_router(credits_router)
+app.include_router(videos_router)
+app.include_router(payments_router)
+app.include_router(admin_router)
 
-# Register global error handlers
+# Register global error handlers (main's function, dev_b's content)
 register_exception_handlers(app)
 
 
 # Health check endpoint
 @app.get("/health")
 async def health_check():
-    return {"status": "ok"}
+    return {"status": "healthy", "version": "1.0.0"}
