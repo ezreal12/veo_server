@@ -14,3 +14,6 @@ faker==20.1.0
 # Assertion & Reporting
 pytest-json-report==1.5.0
 pytest-html==4.1.1
+
+# Database Testing (SQLite for tests)
+aiosqlite>=0.19.0
