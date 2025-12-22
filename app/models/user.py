@@ -10,7 +10,6 @@ from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Index, Integ
 from sqlalchemy.orm import relationship
 
 from app.models.base import BaseModel, UserRole, UserStatus, GUID
-from sqlalchemy.types import Enum as SQLEnum
 
 if TYPE_CHECKING:
     pass
@@ -19,19 +18,32 @@ if TYPE_CHECKING:
 class User(BaseModel):
     """User information model.
 
-    Stores user account information including email, username, role, and status.
-    Password is stored in the separate UserCredentials table.
+    Stores user account information including credentials, profile data,
+    and current credit balance (denormalized for performance).
     """
 
     __tablename__ = "users"
 
     # Identifiers
-    username = Column(String(50), unique=True, nullable=False)
-    email = Column(String(100), unique=True, nullable=False)
+    email = Column(String(254), unique=True, nullable=False)
+    username = Column(String(32), unique=True, nullable=False)
+    password_hash = Column(String(128), nullable=False)
+
+    # Profile
+    first_name = Column(String(128), nullable=True)
+    last_name = Column(String(128), nullable=True)
+    avatar_url = Column(String(2048), nullable=True)
 
     # Status
-    role = Column(SQLEnum(UserRole, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False)
-    status = Column(SQLEnum(UserStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]), nullable=False)
+    role = Column(Enum(UserRole), default=UserRole.USER, nullable=False)
+    status = Column(Enum(UserStatus), default=UserStatus.ACTIVE, nullable=False)
+    is_email_verified = Column(Boolean, default=False, nullable=False)
+
+    # Credits (denormalized from Credit table for performance)
+    current_credits = Column(Integer, default=0, nullable=False)
+
+    # Timestamps
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships (will be populated when other models are implemented)
     # Commenting out until Credit, CreditTransaction, Video, Payment, AuditLog are implemented
@@ -62,14 +74,6 @@ class User(BaseModel):
     #     cascade="all, delete-orphan"
     # )
 
-    # Admin actions
-    admin_actions = relationship(
-        "AdminAction",
-        back_populates="admin",
-        foreign_keys="AdminAction.admin_id",
-        cascade="all, delete-orphan"
-    )
-
     # Indexes
     __table_args__ = (
         Index("idx_users_email", "email"),
@@ -83,20 +87,21 @@ class User(BaseModel):
 class UserCredentials(BaseModel):
     """User credentials and login attempt tracking.
 
-    Stores password and authentication-related information.
+    Stores authentication-related information including 2FA settings,
+    failed login attempts, and account lockout status.
     """
 
     __tablename__ = "user_credentials"
 
     user_id = Column(GUID, ForeignKey("users.id"), nullable=False, unique=True)
 
-    # Password
-    hashed_password = Column(String(255), nullable=False)
-    password_changed_at = Column(DateTime(timezone=True), nullable=True)
-
-    # Login tracking
+    # Login attempts
     failed_login_attempts = Column(Integer, default=0, nullable=False)
-    last_login_at = Column(DateTime(timezone=True), nullable=True)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+
+    # 2FA
+    two_factor_enabled = Column(Boolean, default=False, nullable=False)
+    two_factor_secret = Column(String(32), nullable=True)
 
     # Relationships
     user = relationship("User", foreign_keys=[user_id])

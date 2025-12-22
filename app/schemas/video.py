@@ -50,14 +50,13 @@ class VideoCreate(BaseSchema):
 
     Used in POST /videos requests.
     """
-    user_id: Optional[UUID] = None  # Optional - will be set from auth token
+    user_id: UUID
     template_id: Optional[UUID] = None
     title: str = Field(..., max_length=200)
     prompt: str = Field(..., max_length=2000)
     duration: int = Field(..., ge=1, le=300)
     resolution: Literal["720p", "1080p", "2K", "4K"]
     model: Literal["google_veo", "openai_sora"]
-    credit_cost: int = Field(..., gt=0, description="Credit cost for video generation")
 
 
 class VideoRead(UUIDTimestampedSchema):

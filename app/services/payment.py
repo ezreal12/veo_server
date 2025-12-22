@@ -26,18 +26,27 @@ from app.schemas.payment import (
 class PaymentService:
     """결제 관리 서비스 - Stripe API 통합"""
 
-    @staticmethod
-    async def create_payment(db: AsyncSession, user_id: UUID, req: PaymentCreateRequest) -> dict:
+    def __init__(self, db: AsyncSession):
+        """
+        PaymentService 생성자
+
+        Args:
+            db: 비동기 데이터베이스 세션
+        """
+        self.db = db
+        # Stripe API 키 설정
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+
+    async def create_payment(self, user_id: UUID, req: PaymentCreateRequest) -> PaymentResponse:
         """
         결제 생성 (Stripe PaymentIntent 생성)
 
         Args:
-            db: 데이터베이스 세션
             user_id: 사용자 ID
             req: 결제 생성 요청
 
         Returns:
-            dict: 생성된 결제 정보
+            PaymentResponse: 생성된 결제 정보
 
         Raises:
             PaymentProcessingError: Stripe API 에러 시 즉시 예외 반환
@@ -62,8 +71,8 @@ class PaymentService:
             stripe_payment_intent_id=intent.id,
             status="pending",
         )
-        db.add(payment)
-        await db.flush()
+        self.db.add(payment)
+        await self.db.flush()
 
         # PaymentTransaction 레코드 생성
         transaction = PaymentTransaction(
@@ -74,43 +83,41 @@ class PaymentService:
             status="pending",
             stripe_response=str(intent),
         )
-        db.add(transaction)
-        await db.flush()
+        self.db.add(transaction)
+        await self.db.flush()
 
         # Payment 다시 조회하여 최신 상태 반환
-        await db.refresh(payment)
+        await self.db.refresh(payment)
 
-        return {
-            "id": str(payment.id),
-            "user_id": str(payment.user_id),
-            "amount_usd": payment.amount_usd,
-            "credit_amount": payment.credit_amount,
-            "status": payment.status.value if hasattr(payment.status, "value") else payment.status,
-            "payment_method": payment.payment_method,
-            "stripe_payment_intent_id": payment.stripe_payment_intent_id,
-            "completed_at": payment.completed_at,
-            "error_message": payment.error_message,
-            "refund_amount_usd": payment.refund_amount_usd,
-            "created_at": payment.created_at,
-        }
+        return PaymentResponse(
+            id=payment.id,
+            user_id=payment.user_id,
+            amount_usd=payment.amount_usd,
+            credit_amount=payment.credit_amount,
+            status=payment.status.value if hasattr(payment.status, "value") else payment.status,
+            payment_method=payment.payment_method,
+            stripe_payment_intent_id=payment.stripe_payment_intent_id,
+            completed_at=payment.completed_at,
+            error_message=payment.error_message,
+            refund_amount_usd=payment.refund_amount_usd,
+            created_at=payment.created_at,
+        )
 
-    @staticmethod
-    async def get_payment(db: AsyncSession, user_id: UUID, payment_id: UUID) -> dict:
+    async def get_payment(self, user_id: UUID, payment_id: UUID) -> PaymentResponse:
         """
         결제 조회
 
         Args:
-            db: 데이터베이스 세션
             user_id: 사용자 ID
             payment_id: 결제 ID
 
         Returns:
-            dict: 결제 정보
+            PaymentResponse: 결제 정보
 
         Raises:
             PaymentNotFound: 결제를 찾을 수 없음
         """
-        result = await db.execute(
+        result = await self.db.execute(
             select(Payment).where(Payment.id == payment_id, Payment.user_id == user_id)
         )
         payment = result.scalar_one_or_none()
@@ -118,35 +125,33 @@ class PaymentService:
         if payment is None:
             raise PaymentNotFound(f"Payment {payment_id} not found")
 
-        return {
-            "id": str(payment.id),
-            "user_id": str(payment.user_id),
-            "amount_usd": payment.amount_usd,
-            "credit_amount": payment.credit_amount,
-            "status": payment.status.value if hasattr(payment.status, "value") else payment.status,
-            "payment_method": payment.payment_method,
-            "stripe_payment_intent_id": payment.stripe_payment_intent_id,
-            "completed_at": payment.completed_at,
-            "error_message": payment.error_message,
-            "refund_amount_usd": payment.refund_amount_usd,
-            "created_at": payment.created_at,
-        }
+        return PaymentResponse(
+            id=payment.id,
+            user_id=payment.user_id,
+            amount_usd=payment.amount_usd,
+            credit_amount=payment.credit_amount,
+            status=payment.status.value if hasattr(payment.status, "value") else payment.status,
+            payment_method=payment.payment_method,
+            stripe_payment_intent_id=payment.stripe_payment_intent_id,
+            completed_at=payment.completed_at,
+            error_message=payment.error_message,
+            refund_amount_usd=payment.refund_amount_usd,
+            created_at=payment.created_at,
+        )
 
-    @staticmethod
     async def list_payments(
-        db: AsyncSession, user_id: UUID, page: int = 1, limit: int = 10
-    ) -> dict:
+        self, user_id: UUID, page: int = 1, limit: int = 10
+    ) -> PaginatedPaymentResponse:
         """
         결제 목록 조회 (페이지네이션)
 
         Args:
-            db: 데이터베이스 세션
             user_id: 사용자 ID
             page: 페이지 번호 (1부터 시작)
             limit: 페이지당 항목 수 (1-100)
 
         Returns:
-            dict: 페이지네이션된 결제 목록
+            PaginatedPaymentResponse: 페이지네이션된 결제 목록
 
         Raises:
             ValueError: page나 limit이 유효하지 않음
@@ -157,14 +162,14 @@ class PaymentService:
             raise ValueError("limit must be between 1 and 100")
 
         # 총 개수 조회
-        count_result = await db.execute(
+        count_result = await self.db.execute(
             select(func.count()).select_from(Payment).where(Payment.user_id == user_id)
         )
         total = count_result.scalar()
 
         # 페이지네이션된 결제 목록 조회
         offset = (page - 1) * limit
-        result = await db.execute(
+        result = await self.db.execute(
             select(Payment)
             .where(Payment.user_id == user_id)
             .order_by(Payment.created_at.desc())
@@ -173,56 +178,50 @@ class PaymentService:
         )
         payments = result.scalars().all()
 
-        # dict로 변환
+        # PaymentResponse로 변환
         items = [
-            {
-                "id": str(p.id),
-                "user_id": str(p.user_id),
-                "amount_usd": p.amount_usd,
-                "credit_amount": p.credit_amount,
-                "status": p.status.value if hasattr(p.status, "value") else p.status,
-                "payment_method": p.payment_method,
-                "stripe_payment_intent_id": p.stripe_payment_intent_id,
-                "completed_at": p.completed_at,
-                "error_message": p.error_message,
-                "refund_amount_usd": p.refund_amount_usd,
-                "created_at": p.created_at,
-            }
+            PaymentResponse(
+                id=p.id,
+                user_id=p.user_id,
+                amount_usd=p.amount_usd,
+                credit_amount=p.credit_amount,
+                status=p.status.value if hasattr(p.status, "value") else p.status,
+                payment_method=p.payment_method,
+                stripe_payment_intent_id=p.stripe_payment_intent_id,
+                completed_at=p.completed_at,
+                error_message=p.error_message,
+                refund_amount_usd=p.refund_amount_usd,
+                created_at=p.created_at,
+            )
             for p in payments
         ]
 
         # 총 페이지 수 계산
         total_pages = math.ceil(total / limit) if total > 0 else 0
 
-        return {
-            "items": items,
-            "page": page,
-            "limit": limit,
-            "total": total,
-            "total_pages": total_pages,
-        }
+        return PaginatedPaymentResponse(
+            items=items, page=page, limit=limit, total=total, total_pages=total_pages
+        )
 
-    @staticmethod
     async def request_refund(
-        db: AsyncSession, user_id: UUID, req: RefundRequestCreate
-    ) -> dict:
+        self, user_id: UUID, req: RefundRequestCreate
+    ) -> RefundRequestResponse:
         """
         환급 요청 생성
 
         Args:
-            db: 데이터베이스 세션
             user_id: 사용자 ID
             req: 환급 요청 생성 정보
 
         Returns:
-            dict: 환급 요청 정보
+            RefundRequestResponse: 환급 요청 정보
 
         Raises:
             PaymentNotFound: 결제를 찾을 수 없음
             RefundRequestError: 환급 요청이 불가능한 상태
         """
         # Payment 조회
-        result = await db.execute(
+        result = await self.db.execute(
             select(Payment).where(Payment.id == req.payment_id, Payment.user_id == user_id)
         )
         payment = result.scalar_one_or_none()
@@ -244,26 +243,26 @@ class PaymentService:
             description=req.description,
             status="pending",
         )
-        db.add(refund_request)
-        await db.flush()
-        await db.refresh(refund_request)
+        self.db.add(refund_request)
+        await self.db.flush()
+        await self.db.refresh(refund_request)
 
-        return {
-            "id": str(refund_request.id),
-            "payment_id": str(refund_request.payment_id),
-            "user_id": str(refund_request.user_id),
-            "requested_amount_usd": refund_request.requested_amount_usd,
-            "reason": refund_request.reason.value
+        return RefundRequestResponse(
+            id=refund_request.id,
+            payment_id=refund_request.payment_id,
+            user_id=refund_request.user_id,
+            requested_amount_usd=refund_request.requested_amount_usd,
+            reason=refund_request.reason.value
             if hasattr(refund_request.reason, "value")
             else refund_request.reason,
-            "description": refund_request.description,
-            "status": refund_request.status.value
+            description=refund_request.description,
+            status=refund_request.status.value
             if hasattr(refund_request.status, "value")
             else refund_request.status,
-            "approved_amount_usd": refund_request.approved_amount_usd,
-            "reviewed_by_admin_id": str(refund_request.reviewed_by_admin_id) if refund_request.reviewed_by_admin_id else None,
-            "reviewed_at": refund_request.reviewed_at,
-            "review_notes": refund_request.review_notes,
-            "completed_at": refund_request.completed_at,
-            "created_at": refund_request.created_at,
-        }
+            approved_amount_usd=refund_request.approved_amount_usd,
+            reviewed_by_admin_id=refund_request.reviewed_by_admin_id,
+            reviewed_at=refund_request.reviewed_at,
+            review_notes=refund_request.review_notes,
+            completed_at=refund_request.completed_at,
+            created_at=refund_request.created_at,
+        )

@@ -50,9 +50,8 @@ async def create_video(
     - **status**: Initial status "draft"
     - **created_at**: Creation timestamp
     """
-    user_id = UUID(current_user["user_id"])
-    video = await VideoService.create_video(db=db, user_id=user_id, req=video_data)
-    return {"data": video}
+    video = await VideoService.create_video(db, video_data)
+    return {"data": video.model_dump()}
 
 
 @router.post(
@@ -80,9 +79,8 @@ async def start_video_generation(
     - **status**: Generation status (pending, processing, success, failed)
     - **started_at**: Generation start timestamp
     """
-    user_id = UUID(current_user["user_id"])
-    video = await VideoService.get_video(db=db, user_id=user_id, video_id=video_id)
-    return {"data": video}
+    generation = await VideoService.start_video_generation(db, video_id)
+    return {"data": generation.model_dump()}
 
 
 @router.get(
@@ -108,9 +106,8 @@ async def get_generation_status(
     - **started_at**: When generation started
     - **completed_at**: When generation completed (if finished)
     """
-    user_id = UUID(current_user["user_id"])
-    video = await VideoService.get_video(db=db, user_id=user_id, video_id=video_id)
-    return {"data": video}
+    status = await VideoService.get_generation_status(db, video_id)
+    return {"data": status.model_dump()}
 
 
 @router.get(
@@ -135,11 +132,8 @@ async def list_user_videos(
     - List of video objects with their details
     """
     user_id = UUID(current_user["user_id"])
-    # list_videos returns a dict with videos, total, page, page_size
-    # Convert skip/limit to page/limit for the service
-    page = (skip // limit) + 1 if limit > 0 else 1
-    result = await VideoService.list_videos(db=db, user_id=user_id, page=page, limit=limit)
-    return {"data": result}
+    videos = await VideoService.list_user_videos(db, user_id, skip, limit)
+    return {"data": [video.model_dump() for video in videos]}
 
 
 @router.delete(
@@ -163,8 +157,7 @@ async def delete_video(
     Returns:
     - 204 No Content on success
     """
-    user_id = UUID(current_user["user_id"])
-    await VideoService.cancel_video(db=db, user_id=user_id, video_id=video_id)
+    await VideoService.delete_video(db, video_id)
     return None
 
 
@@ -206,8 +199,12 @@ async def handle_rendering(
             detail="Format and status are required"
         )
 
-    # Note: handle_rendering method doesn't exist in VideoService yet
-    # For now, return video details
-    user_id = UUID(current_user["user_id"])
-    video = await VideoService.get_video(db=db, user_id=user_id, video_id=video_id)
-    return {"data": video}
+    rendering = await VideoService.handle_rendering(
+        db,
+        video_id,
+        format,
+        progress,
+        status_value,
+        output_url
+    )
+    return {"data": rendering.model_dump()}

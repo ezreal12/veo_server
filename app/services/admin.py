@@ -152,7 +152,8 @@ class AdminService:
             user_snapshot = {
                 "id": user.id,
                 "email": user.email,
-                "username": user.username,
+                "password_hash": user.password_hash,
+                "is_active": user.is_active,
                 "created_at": user.created_at,
                 "updated_at": user.updated_at
             }

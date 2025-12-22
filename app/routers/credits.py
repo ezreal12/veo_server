@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
 from decimal import Decimal
-from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
@@ -29,19 +28,6 @@ router = APIRouter(
 )
 
 
-# Request schemas
-class CreditAddRequest(BaseModel):
-    """Schema for adding credits."""
-    amount: float = Field(..., gt=0, description="Amount to add (positive)")
-    reference_id: str = Field(..., min_length=1, max_length=255, description="Reference ID (payment ID, etc)")
-
-
-class CreditUseRequest(BaseModel):
-    """Schema for using credits."""
-    amount: float = Field(..., gt=0, description="Amount to use (positive)")
-    reference_id: str = Field(..., min_length=1, max_length=255, description="Reference ID (video ID, etc)")
-
-
 @router.get(
     "/balance",
     response_model=dict,
@@ -52,7 +38,7 @@ class CreditUseRequest(BaseModel):
     }
 )
 async def get_credit_balance(
-    current_user: UUID = Depends(get_current_user),
+    current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -63,9 +49,9 @@ async def get_credit_balance(
 
     **Returns:**
     - **user_id**: User's UUID
-    - **balance**: Current balance
-    - **lifetime_earned**: Total credits earned
-    - **lifetime_spent**: Total credits spent
+    - **available_credits**: Credits available for use
+    - **reserved_credits**: Credits reserved for ongoing operations
+    - **total_spent**: Total credits spent historically
     - **created_at**: Account creation timestamp
     - **updated_at**: Last update timestamp
 
@@ -73,8 +59,9 @@ async def get_credit_balance(
     - **401 Unauthorized**: Invalid or missing authentication token
     - **404 Not Found**: User's credit account not found
     """
-    credit = await CreditService.get_user_credit(db, current_user)
-    return {"data": credit}
+    user_id = UUID(current_user["user_id"])
+    credit = await CreditService.get_user_credit(db, user_id)
+    return {"data": credit.model_dump()}
 
 
 @router.post(
@@ -88,8 +75,8 @@ async def get_credit_balance(
     }
 )
 async def add_credits(
-    credit_data: CreditAddRequest,
-    current_user: UUID = Depends(get_current_user),
+    credit_data: dict,
+    current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -105,8 +92,9 @@ async def add_credits(
 
     **Returns:**
     - **id**: Transaction ID (UUID)
+    - **credit_id**: Associated credit account ID
     - **amount**: Amount of credits added
-    - **type**: Transaction type ("PURCHASE")
+    - **type**: Transaction type (always "PURCHASE")
     - **reference_id**: Reference identifier provided
     - **timestamp**: Transaction timestamp
 
@@ -115,9 +103,21 @@ async def add_credits(
     - **404 Not Found**: User's credit account not found
     - **422 Validation Error**: Invalid amount (negative or zero)
     """
-    user_id = current_user
-    amount = float(credit_data.amount)
-    reference_id = credit_data.reference_id
+    user_id = UUID(current_user["user_id"])
+    amount = float(credit_data.get("amount", 0))
+    reference_id = credit_data.get("reference_id")
+
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Amount must be positive"
+        )
+
+    if not reference_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Reference ID is required"
+        )
 
     transaction = await CreditService.add_credits(
         db=db,
@@ -125,7 +125,7 @@ async def add_credits(
         amount=amount,
         reference_id=reference_id
     )
-    return {"data": transaction}
+    return {"data": transaction.model_dump()}
 
 
 @router.post(
@@ -140,8 +140,8 @@ async def add_credits(
     }
 )
 async def use_credits(
-    credit_data: CreditUseRequest,
-    current_user: UUID = Depends(get_current_user),
+    credit_data: dict,
+    current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -158,8 +158,9 @@ async def use_credits(
 
     **Returns:**
     - **id**: Transaction ID (UUID)
+    - **credit_id**: Associated credit account ID
     - **amount**: Amount of credits used
-    - **type**: Transaction type ("USAGE")
+    - **type**: Transaction type (always "USAGE")
     - **reference_id**: Reference identifier provided
     - **timestamp**: Transaction timestamp
 
@@ -169,9 +170,21 @@ async def use_credits(
     - **409 Conflict**: Insufficient credit balance
     - **422 Validation Error**: Invalid amount (negative or zero)
     """
-    user_id = current_user
-    amount = float(credit_data.amount)
-    reference_id = credit_data.reference_id
+    user_id = UUID(current_user["user_id"])
+    amount = float(credit_data.get("amount", 0))
+    reference_id = credit_data.get("reference_id")
+
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Amount must be positive"
+        )
+
+    if not reference_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Reference ID is required"
+        )
 
     transaction = await CreditService.use_credits(
         db=db,
@@ -179,7 +192,7 @@ async def use_credits(
         amount=amount,
         reference_id=reference_id
     )
-    return {"data": transaction}
+    return {"data": transaction.model_dump()}
 
 
 @router.get(
@@ -192,7 +205,7 @@ async def use_credits(
 )
 async def get_credit_history(
     limit: int = Query(default=10, ge=1, le=100, description="Maximum number of transactions to return"),
-    current_user: UUID = Depends(get_current_user),
+    current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -208,6 +221,7 @@ async def get_credit_history(
     **Returns:**
     List of transaction objects, each containing:
     - **id**: Transaction ID (UUID)
+    - **credit_id**: Associated credit account ID
     - **amount**: Transaction amount
     - **type**: Transaction type ("PURCHASE", "USAGE", or "REFUND")
     - **reference_id**: Reference identifier
@@ -216,11 +230,13 @@ async def get_credit_history(
     **Raises:**
     - **401 Unauthorized**: Invalid or missing authentication token
     """
-    user_id = current_user
+    user_id = UUID(current_user["user_id"])
     transactions = await CreditService.get_credit_history(
         db=db,
         user_id=user_id,
         limit=limit
     )
 
-    return {"data": transactions}
+    # Convert list of Pydantic models to list of dicts
+    transaction_list = [t.model_dump() for t in transactions]
+    return {"data": transaction_list}

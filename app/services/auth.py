@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jose import JWTError, jwt
 
 from app.models import User, UserCredentials, Credit
-from app.models.base import UserRole, UserStatus
 from app.schemas.auth import UserSignupRequest, UserLoginRequest, TokenResponse
 from app.schemas.user import UserResponse
 from app.core.exceptions import DuplicateEmail, DuplicateUsername, InvalidCredentials
@@ -66,40 +65,36 @@ class AuthService:
             user = User(
                 email=req.email,
                 username=req.username,
-                role=UserRole.USER,
-                status=UserStatus.ACTIVE,
+                password_hash=hashed_pw,  # User 테이블에 password_hash 포함
+                first_name=req.first_name,
+                last_name=req.last_name,
+                role="user",
+                is_email_verified=False,
+                current_credits=0,  # 초기 크레딧 0
             )
             self.db.add(user)
             await self.db.flush()
 
-            # 5. UserCredentials에 비밀번호 저장
-            user_creds = UserCredentials(
-                user_id=user.id,
-                hashed_password=hashed_pw,
-                failed_login_attempts=0
-            )
+            # 5. UserCredentials 초기화 (2FA 및 로그인 추적용)
+            user_creds = UserCredentials(user_id=user.id, failed_login_attempts=0)
             self.db.add(user_creds)
 
             # 6. 크레딧 초기화
             credit = Credit(
                 user_id=user.id,
-                balance=0,
-                lifetime_earned=0,
-                lifetime_spent=0,
+                current_balance=0,
+                total_purchased=0,
+                total_spent=0,
+                total_refunded=0,
+                reserved_credits=0,
             )
             self.db.add(credit)
             await self.db.flush()
 
         await self.db.commit()
+        await self.db.refresh(user)
 
-        # 직접 UserResponse 생성 (refresh 호출 없음 - ORM 메타데이터 문제 회피)
-        return UserResponse(
-            id=user.id,
-            email=user.email,
-            username=user.username,
-            created_at=user.created_at,
-            updated_at=user.updated_at
-        )
+        return UserResponse.model_validate(user)
 
     async def login(self, req: UserLoginRequest) -> TokenResponse:
         """
@@ -115,33 +110,21 @@ class AuthService:
             InvalidCredentials: 이메일이 없거나 비밀번호가 틀림
         """
         # 1. 사용자 조회
-        result = await self.db.execute(
-            select(User.id, User.email, User.role).where(User.email == req.email)
-        )
-        user_data = result.first()
-        if user_data is None:
+        result = await self.db.execute(select(User).where(User.email == req.email))
+        user = result.scalar_one_or_none()
+        if user is None:
             raise InvalidCredentials("Invalid email or password")
 
-        user_id, email, role = user_data
-
-        # 2. 사용자 자격증명 조회 (비밀번호 저장)
-        creds_result = await self.db.execute(
-            select(UserCredentials.hashed_password).where(UserCredentials.user_id == user_id)
-        )
-        hashed_password = creds_result.scalar_one_or_none()
-        if hashed_password is None:
+        # 2. 비밀번호 검증 (User 테이블의 password_hash 사용)
+        if not verify_password(req.password, user.password_hash):
             raise InvalidCredentials("Invalid email or password")
 
-        # 3. 비밀번호 검증 (UserCredentials 테이블의 hashed_password 사용)
-        if not verify_password(req.password, hashed_password):
-            raise InvalidCredentials("Invalid email or password")
-
-        # 4. JWT 토큰 생성
-        access_token = self._create_jwt_token(user_id, role)
+        # 3. JWT 토큰 생성
+        access_token = self._create_jwt_token(user.id, user.role)
         expires_in = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60  # 초 단위
 
         return TokenResponse(
-            access_token=access_token, token_type="bearer", expires_in=expires_in, user_id=user_id
+            access_token=access_token, token_type="bearer", expires_in=expires_in, user_id=user.id
         )
 
     async def refresh_token(self, user_id: UUID) -> TokenResponse:

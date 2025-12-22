@@ -8,15 +8,45 @@ This module provides:
 from enum import Enum
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, DateTime, func, UUID as SA_UUID
+from sqlalchemy import Column, DateTime, func, TypeDecorator, CHAR
+
+# UUID imported from base.GUID
 from sqlalchemy.orm import declarative_base
 
 # SQLAlchemy declarative base
 Base = declarative_base()
 
 
-# Use SQLAlchemy's native UUID type
-GUID = SA_UUID
+class GUID(TypeDecorator):
+    """Platform-independent GUID type.
+
+    Uses PostgreSQL's UUID type, otherwise uses CHAR(36) for SQLite compatibility.
+    """
+
+    impl = CHAR
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(GUID)
+        else:
+            return dialect.type_descriptor(CHAR(36))
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return value
+        elif dialect.name == "postgresql":
+            return str(value) if not isinstance(value, UUID) else value
+        else:
+            return str(value) if not isinstance(value, str) else value
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return value
+        else:
+            if not isinstance(value, UUID):
+                value = UUID(value)
+            return value
 
 
 class BaseModel(Base):
@@ -46,8 +76,8 @@ class UserRole(str, Enum):
     """User role enumeration."""
 
     USER = "user"
+    PREMIUM = "premium"
     ADMIN = "admin"
-    GUEST = "guest"
 
 
 class UserStatus(str, Enum):
@@ -56,6 +86,7 @@ class UserStatus(str, Enum):
     ACTIVE = "active"
     INACTIVE = "inactive"
     SUSPENDED = "suspended"
+    DELETED = "deleted"
 
 
 class VideoModel(str, Enum):
@@ -119,10 +150,14 @@ class PaymentStatus(str, Enum):
 class CreditTransactionType(str, Enum):
     """Credit transaction type enumeration."""
 
-    PURCHASE = "purchase"
-    VIDEO_GENERATION = "video_generation"
+    CHARGE = "charge"
+    DEDUCT = "deduct"
     REFUND = "refund"
-    ADMIN_ADJUSTMENT = "admin_adjustment"
+    BONUS = "bonus"
+    ADMIN_ADJUST = "admin_adjust"
+    RESERVE = "reserve"
+    CONFIRM = "confirm"
+    RELEASE = "release"
 
 
 class AuditAction(str, Enum):
