@@ -41,18 +41,18 @@ async def create_payment(
     Requires: Valid JWT access token
 
     Request body:
-    - **user_id**: User ID (UUID)
-    - **payment_method_id**: Payment method ID (UUID)
-    - **amount**: Payment amount (Decimal, must be positive)
-    - **currency**: Currency code (USD/EUR/KRW)
+    - **amount_usd**: Payment amount in USD (Decimal, must be positive)
+    - **credit_amount**: Amount of credits to purchase (int, must be positive)
+    - **payment_method**: Payment method type (str, default: 'card')
 
     Returns:
     - **id**: Payment ID
     - **user_id**: User ID
-    - **payment_method_id**: Payment method ID
-    - **amount**: Payment amount
-    - **currency**: Currency code
+    - **amount_usd**: Payment amount in USD
+    - **credit_amount**: Credits purchased
+    - **payment_method**: Payment method used
     - **status**: Payment status (PENDING)
+    - **stripe_payment_intent_id**: Stripe payment intent ID
     - **created_at**: Creation timestamp
     """
     payment = await PaymentService.create_payment(db, payment_data)

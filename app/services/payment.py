@@ -43,7 +43,7 @@ class PaymentService:
 
         Args:
             user_id: 사용자 ID
-            req: 결제 생성 요청
+            req: 결제 생성 요청 (amount_usd, credit_amount, payment_method)
 
         Returns:
             PaymentResponse: 생성된 결제 정보

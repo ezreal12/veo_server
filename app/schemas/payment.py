@@ -38,10 +38,22 @@ class PaymentMethodUpdate(BaseSchema):
 
 class PaymentCreate(BaseSchema):
     """Schema for payment creation"""
-    user_id: UUID
-    payment_method_id: UUID
-    amount: Decimal = Field(..., decimal_places=2, gt=0)
-    currency: Literal["USD", "EUR", "KRW"] = "USD"
+    amount_usd: Decimal = Field(
+        ...,
+        decimal_places=2,
+        gt=0,
+        description="Payment amount in USD"
+    )
+    credit_amount: int = Field(
+        ...,
+        gt=0,
+        description="Amount of credits to purchase"
+    )
+    payment_method: str = Field(
+        default="card",
+        max_length=50,
+        description="Payment method type (e.g., 'card', 'bank_transfer')"
+    )
 
 
 class PaymentRead(UUIDTimestampedSchema):
