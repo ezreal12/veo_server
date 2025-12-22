@@ -39,12 +39,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register routers (main's structure)
-app.include_router(auth_router)
-app.include_router(credits_router)
-app.include_router(videos_router)
-app.include_router(payments_router)
-app.include_router(admin_router)
+# Register routers with /api/v1 prefix
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(credits_router, prefix="/api/v1")
+app.include_router(videos_router, prefix="/api/v1")
+app.include_router(payments_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
 
 # Register global error handlers (main's function, dev_b's content)
 register_exception_handlers(app)

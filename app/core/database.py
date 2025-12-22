@@ -46,7 +46,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     FastAPI dependency for database session.
 
     Yields:
-        AsyncSession: Database session
+        AsyncSession: Database session (auto-commits after request)
 
     Usage:
         @app.get("/users")
@@ -56,6 +56,10 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         try:
             yield session
+            await session.commit()  # ✅ Explicit commit
+        except Exception:
+            await session.rollback()  # Rollback on error
+            raise
         finally:
             await session.close()
 

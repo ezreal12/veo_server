@@ -116,7 +116,8 @@ async def get_me(
             id=user.id,
             email=user.email,
             username=user.username,
-            is_active=user.is_active,
+            status=user.status,
+            role=user.role,
             created_at=user.created_at,
             updated_at=user.updated_at
         ).model_dump()

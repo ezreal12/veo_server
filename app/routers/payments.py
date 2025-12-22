@@ -55,8 +55,12 @@ async def create_payment(
     - **status**: Payment status (PENDING)
     - **created_at**: Creation timestamp
     """
-    payment = await PaymentService.create_payment(db, payment_data)
-    return {"data": payment.model_dump()}
+    payment = await PaymentService.create_payment(
+        db=db,
+        user_id=UUID(current_user["user_id"]),
+        req=payment_data
+    )
+    return {"data": payment}
 
 
 @router.post(
@@ -99,12 +103,17 @@ async def confirm_payment(
             detail="Stripe payment intent ID is required"
         )
 
-    payment = await PaymentService.confirm_payment(
-        db,
-        payment_id,
-        stripe_payment_intent_id
+    # TODO: confirm_payment 메소드가 PaymentService에 존재하지 않음
+    # payment = await PaymentService.confirm_payment(
+    #     db,
+    #     payment_id,
+    #     stripe_payment_intent_id
+    # )
+    # return {"data": payment}
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="confirm_payment method not implemented in PaymentService"
     )
-    return {"data": payment.model_dump()}
 
 
 @router.post(
@@ -134,8 +143,14 @@ async def refund_payment(
     - **404**: Payment not found
     - **400**: Payment is not in completed status
     """
-    payment = await PaymentService.refund_payment(db, payment_id)
-    return {"data": payment.model_dump()}
+    # TODO: refund_payment 메소드가 PaymentService에 존재하지 않음
+    # 대신 request_refund 사용 가능 (RefundRequestCreate 필요)
+    # payment = await PaymentService.refund_payment(db, payment_id)
+    # return {"data": payment}
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="refund_payment method not implemented in PaymentService. Use request_refund instead."
+    )
 
 
 @router.get(
@@ -159,8 +174,19 @@ async def get_payment_history(
     - **data**: List of payment records (most recent first)
     """
     user_id = UUID(current_user["user_id"])
-    payments = await PaymentService.get_payment_history(db, user_id, limit)
-    return {"data": [payment.model_dump() for payment in payments]}
+    # TODO: get_payment_history 메소드가 PaymentService에 존재하지 않음
+    # 대신 list_payments 사용 가능
+    # payments = await PaymentService.get_payment_history(db, user_id, limit)
+    # return {"data": payments}
+
+    # 임시로 list_payments 사용 (page=1, limit=limit)
+    result = await PaymentService.list_payments(
+        db=db,
+        user_id=user_id,
+        page=1,
+        limit=limit
+    )
+    return {"data": result["items"]}
 
 
 @router.post(
@@ -218,17 +244,19 @@ async def manage_subscription(
             detail=f"plan_type is required for {action} action"
         )
 
-    subscription = await PaymentService.manage_subscription(
-        db,
-        user_id,
-        action,
-        plan_type
-    )
-
-    # Return 201 for create, 200 for other actions
-    response_status = 201 if action == "create" else 200
-
-    return JSONResponse(
-        status_code=response_status,
-        content={"data": subscription.model_dump(mode="json")}
+    # TODO: manage_subscription 메소드가 PaymentService에 존재하지 않음
+    # subscription = await PaymentService.manage_subscription(
+    #     db,
+    #     user_id,
+    #     action,
+    #     plan_type
+    # )
+    # response_status = 201 if action == "create" else 200
+    # return JSONResponse(
+    #     status_code=response_status,
+    #     content={"data": subscription}
+    # )
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="manage_subscription method not implemented in PaymentService"
     )
