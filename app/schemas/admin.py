@@ -38,7 +38,7 @@ class AdminDashboardResponse(BaseModel):
 
     total_users: int = Field(..., ge=0, description="Total registered users")
     total_revenue_usd: Decimal = Field(
-        ..., ge=0, decimal_places=2, description="Total revenue in USD"
+        ..., ge=0, description="Total revenue in USD (2 decimal places)"
     )
     total_videos: int = Field(..., ge=0, description="Total videos generated")
     total_credits_issued: int = Field(..., ge=0, description="Total credits issued")
@@ -191,7 +191,7 @@ class AdminPaymentListResponse(BaseModel):
 
     total_payments: int = Field(..., ge=0, description="Total payment transactions")
     total_revenue_usd: Decimal = Field(
-        ..., ge=0, decimal_places=2, description="Total revenue in USD"
+        ..., ge=0, description="Total revenue in USD (2 decimal places)"
     )
     success_rate: float = Field(..., ge=0.0, le=1.0, description="Payment success rate (0-1)")
     pending_refunds: int = Field(..., ge=0, description="Number of pending refunds")

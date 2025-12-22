@@ -40,9 +40,8 @@ class PaymentCreate(BaseSchema):
     """Schema for payment creation"""
     amount_usd: Decimal = Field(
         ...,
-        decimal_places=2,
         gt=0,
-        description="Payment amount in USD"
+        description="Payment amount in USD (2 decimal places)"
     )
     credit_amount: int = Field(
         ...,
@@ -59,14 +58,14 @@ class PaymentCreate(BaseSchema):
 class PaymentRead(UUIDTimestampedSchema):
     """Schema for payment read response - matches Payment model and PaymentService return values"""
     user_id: UUID
-    amount_usd: Decimal = Field(..., decimal_places=2, description="Payment amount in USD")
+    amount_usd: Decimal = Field(..., description="Payment amount in USD (2 decimal places)")
     credit_amount: int = Field(..., description="Amount of credits purchased")
     payment_method: str = Field(..., max_length=50, description="Payment method type (e.g., 'card', 'bank_transfer')")
     status: Literal["PENDING", "COMPLETED", "FAILED", "REFUNDED"]
     stripe_payment_intent_id: Optional[str] = Field(None, max_length=128)
     completed_at: Optional[datetime] = None
     error_message: Optional[str] = Field(None, max_length=512)
-    refund_amount_usd: Optional[Decimal] = Field(None, decimal_places=2)
+    refund_amount_usd: Optional[Decimal] = Field(None, description="Refund amount in USD (2 decimal places)")
 
 
 class InvoiceRead(UUIDTimestampedSchema):
@@ -94,7 +93,7 @@ class SubscriptionRead(UUIDTimestampedSchema):
 class RefundRequestCreate(BaseSchema):
     """Schema for refund request creation"""
     payment_id: UUID
-    requested_amount_usd: Decimal = Field(..., decimal_places=2, gt=0)
+    requested_amount_usd: Decimal = Field(..., gt=0, description="Requested refund amount in USD (2 decimal places)")
     reason: Literal["TECHNICAL_ISSUE", "USER_REQUEST", "OTHER"]
     description: Optional[str] = Field(None, max_length=2048)
 
