@@ -46,6 +46,14 @@ class User(BaseModel):
     last_login_at = Column(DateTime(timezone=True), nullable=True)
 
     # Relationships (will be populated when other models are implemented)
+    # Admin actions performed by this user (when user is admin)
+    admin_actions = relationship(
+        "AdminAction",
+        back_populates="admin",
+        cascade="all, delete-orphan",
+        foreign_keys="AdminAction.admin_id"
+    )
+
     # Commenting out until Credit, CreditTransaction, Video, Payment, AuditLog are implemented
     # credit_account = relationship(
     #     "Credit",
