@@ -8,7 +8,8 @@ This module provides:
 from enum import Enum
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, DateTime, func, TypeDecorator, CHAR
+from sqlalchemy import Column, DateTime, func, TypeDecorator, CHAR, UUID as SQLA_UUID
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
 # UUID imported from base.GUID
 from sqlalchemy.orm import declarative_base
@@ -28,7 +29,7 @@ class GUID(TypeDecorator):
 
     def load_dialect_impl(self, dialect):
         if dialect.name == "postgresql":
-            return dialect.type_descriptor(GUID)
+            return dialect.type_descriptor(PG_UUID())
         else:
             return dialect.type_descriptor(CHAR(36))
 
