@@ -159,8 +159,9 @@ async def get_payment_history(
     - **data**: List of payment records (most recent first)
     """
     user_id = UUID(current_user["user_id"])
-    payments = await PaymentService.get_payment_history(db, user_id, limit)
-    return {"data": [payment.model_dump() for payment in payments]}
+    service = PaymentService(db)
+    payments = await service.get_payment_history(user_id, limit)
+    return {"data": [payment.model_dump(mode="json") for payment in payments]}
 
 
 @router.post(

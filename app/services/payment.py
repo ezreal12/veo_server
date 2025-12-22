@@ -203,6 +203,52 @@ class PaymentService:
             items=items, page=page, limit=limit, total=total, total_pages=total_pages
         )
 
+    async def get_payment_history(
+        self, user_id: UUID, limit: int = 10
+    ) -> list[PaymentResponse]:
+        """
+        사용자 결제 히스토리 조회 (최신순)
+
+        Args:
+            user_id: 사용자 ID
+            limit: 최대 결과 수 (1-100)
+
+        Returns:
+            list[PaymentResponse]: 결제 목록 (최신순)
+
+        Raises:
+            ValueError: limit이 유효하지 않음
+        """
+        if limit < 1 or limit > 100:
+            raise ValueError("limit must be between 1 and 100")
+
+        # 결제 목록 조회 (최신순)
+        result = await self.db.execute(
+            select(Payment)
+            .where(Payment.user_id == user_id)
+            .order_by(Payment.created_at.desc())
+            .limit(limit)
+        )
+        payments = result.scalars().all()
+
+        # PaymentResponse로 변환 (JSON 직렬화 가능하도록)
+        return [
+            PaymentResponse(
+                id=p.id,
+                user_id=p.user_id,
+                amount_usd=p.amount_usd,
+                credit_amount=p.credit_amount,
+                status=p.status.value if hasattr(p.status, "value") else p.status,
+                payment_method=p.payment_method,
+                stripe_payment_intent_id=p.stripe_payment_intent_id,
+                completed_at=p.completed_at,
+                error_message=p.error_message,
+                refund_amount_usd=p.refund_amount_usd,
+                created_at=p.created_at,
+            )
+            for p in payments
+        ]
+
     async def request_refund(
         self, user_id: UUID, req: RefundRequestCreate
     ) -> RefundRequestResponse:
