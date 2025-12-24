@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { UserTable } from '@/components/users/UserTable';
 import { UserListFilters } from '@/components/users/UserListFilters';
 import { UserListHeader } from '@/components/users/UserListHeader';
@@ -11,6 +12,7 @@ import type { User, UserFilters } from '@/lib/types/user';
 import { handleApiError } from '@/lib/utils/errorHandler';
 
 export default function UsersPage() {
+  const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -41,8 +43,7 @@ export default function UsersPage() {
   };
 
   const handleRowClick = (user: User) => {
-    // Task 3-2에서 상세 조회 페이지로 이동
-    console.log('User clicked:', user);
+    router.push(`/users/${user.id}`);
   };
 
   const totalPages = Math.ceil(totalUsers / pageSize);
