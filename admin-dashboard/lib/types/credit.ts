@@ -23,6 +23,6 @@ export interface CreditListResponse {
 export interface CreditAdjustmentData {
   userId: string;
   amount: number;
-  reason: 'reward' | 'penalty' | 'manual_adjustment';
+  reason: 'purchase' | 'usage' | 'reward' | 'penalty' | 'refund';
   notes?: string;
 }
