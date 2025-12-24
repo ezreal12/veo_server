@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { PageContainer } from '@/components/common/PageContainer';
 import { UserDetailCard } from '@/components/users/UserDetailCard';
 import { UserActivityCard } from '@/components/users/UserActivityCard';
+import { UserEditModal } from '@/components/users/UserEditModal';
 import { getUser } from '@/lib/api/users';
 import type { UserDetail } from '@/lib/types/user';
 import { handleApiError } from '@/lib/utils/errorHandler';
@@ -71,7 +72,13 @@ export default function UserDetailPage() {
         <UserActivityCard user={user} />
       </div>
 
-      {/* 수정 모달은 Task 3-3에서 구현 */}
+      {/* 수정 모달 */}
+      <UserEditModal
+        user={user}
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        onSuccess={(updatedUser) => setUser(updatedUser)}
+      />
     </PageContainer>
   );
 }
