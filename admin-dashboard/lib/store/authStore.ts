@@ -9,24 +9,22 @@ interface AuthStore extends AuthState {
 }
 
 export const useAuthStore = create<AuthStore>((set) => {
-  // 로컬 스토리지에서 토큰 복원
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('accessToken');
-    if (token) {
-      set({ accessToken: token, isAuthenticated: true });
-    }
-  }
+  // 클라이언트 전용 초기화 (SSR 안전)
+  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
 
   return {
     admin: null,
-    accessToken: null,
-    isAuthenticated: false,
+    accessToken: token,
+    isAuthenticated: !!token,
 
     login: async (email: string, password: string) => {
       try {
         const response = await authApi.login({ email, password });
-        localStorage.setItem('accessToken', response.accessToken);
-        localStorage.setItem('refreshToken', response.refreshToken);
+        // SSR 안전 처리
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('accessToken', response.accessToken);
+          localStorage.setItem('refreshToken', response.refreshToken);
+        }
         set({
           admin: response.admin,
           accessToken: response.accessToken,
@@ -38,13 +36,19 @@ export const useAuthStore = create<AuthStore>((set) => {
     },
 
     logout: () => {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      // SSR 안전 처리
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+      }
       set({ admin: null, accessToken: null, isAuthenticated: false });
     },
 
     setToken: (token: string) => {
-      localStorage.setItem('accessToken', token);
+      // SSR 안전 처리
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('accessToken', token);
+      }
       set({ accessToken: token, isAuthenticated: true });
     },
   };
