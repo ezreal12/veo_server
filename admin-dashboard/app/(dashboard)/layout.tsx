@@ -1,8 +1,7 @@
+// app/(dashboard)/layout.tsx
 'use client';
 
-import { useAuth } from '@/lib/hooks/useAuth';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useProtectedRoute } from '@/lib/hooks/useProtectedRoute';
 import Header from '@/components/layout/Header';
 import Navigation from '@/components/layout/Navigation';
 
@@ -11,17 +10,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login');
-    }
-  }, [isAuthenticated, router]);
+  const isAuthenticated = useProtectedRoute();
 
   if (!isAuthenticated) {
-    return null;
+    return null; // 로딩 스피너 표시 가능
   }
 
   return (
