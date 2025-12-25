@@ -57,6 +57,11 @@ env/
 logs/
 /var/log/
 
+# BUT allow admin-dashboard logs components
+!admin-dashboard/components/logs/
+!admin-dashboard/components/payments/
+!admin-dashboard/components/credits/
+
 # Testing
 .coverage
 .pytest_cache/
