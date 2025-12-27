@@ -45,7 +45,7 @@
 ```
 Task 1 (버그 1 수정):
   → "이 버그 수정 전에 using-superpowers로 스킬 찾기"
-  → 적절한 스킬 적용 (systematic-debugging, devtools-mcp-testing 등)
+  → 적절한 스킬 적용 (systematic-debugging, dev-browser 등)
   → 스킬 사용 결과 보고 후 버그 수정
 
 Task 2 (버그 2 수정):
@@ -96,7 +96,7 @@ Task 3 (버그 3 수정):
 
 ✅ 올바른 예:
   "이 단계 전에 스킬 탐색"
-  → systematic-debugging 또는 devtools-mcp-testing 발견 → 사용
+  → systematic-debugging 또는 dev-browser 발견 → 사용
 ```
 
 #### **검토 2️⃣: 현재 단계를 병렬로 수행할 수 있는 방법이 있는가?**
@@ -164,7 +164,7 @@ using-superpowers
 using-superpowers
 → brainstorming (스킬 확인)
 → writing-plans (스킬 확인)
-→ devtools-mcp-testing (필수!) ← 프론트엔드 테스트
+→ dev-browser (필수!) ← 프론트엔드 테스트
    - Phase 1: UI 상호작용 준비
    - Phase 2: UI 상호작용 실행
    - Phase 3: 실시간 검증
@@ -180,7 +180,7 @@ using-superpowers
 → dispatching-parallel-agents (필수)
 → 각 에이전트에서:
    - using-superpowers 다시 실행
-   - systematic-debugging 또는 devtools-mcp-testing 적용
+   - systematic-debugging 또는 dev-browser 적용
    - 결과 보고
 → verification-before-completion (필수)
 ```
@@ -191,7 +191,7 @@ using-superpowers
 → subagent-driven-development (필수)
 → 각 단계마다:
    - using-superpowers 다시 실행
-   - systematic-debugging 또는 devtools-mcp-testing 적용
+   - systematic-debugging 또는 dev-browser 적용
    - 코드 리뷰
    - 결과 보고
 → verification-before-completion (필수)
@@ -208,7 +208,7 @@ using-superpowers
 
 ✅ 이렇게 하세요:
   1. 코드 수정 완료
-  2. devtools-mcp-testing 스킬 로드
+  2. dev-browser 스킬 로드
   3. Phase 1-5 워크플로우 실행
   4. 7항목 Verification Checklist 통과 ← 매우 중요!
   5. "작업 완료!" 선언
@@ -264,9 +264,9 @@ IBK_Project/
 - ✅ Chrome DevTools MCP로 실제 브라우저에서 동작 확인 **필수**
 - ✅ 스크린샷 증거 수집 **필수** (UI 검증)
 
-#### 🔴 **필수 스킬: `devtools-mcp-testing`**
+#### 🔴 **필수 스킬: `dev-browser`**
 
-**모든 프론트엔드 기능 테스트 시 반드시 `devtools-mcp-testing` 스킬을 사용하세요.**
+**모든 프론트엔드 기능 테스트 시 반드시 `dev-browser` 스킬을 사용하세요.**
 
 이 스킬은 DevTools MCP를 이용한 엄격한 UI 테스트 및 검증 방법론을 제공합니다:
 
@@ -302,9 +302,9 @@ IBK_Project/
 **사용 방법**:
 ```
 1. using-superpowers로 스킬 확인
-   → devtools-mcp-testing 발견
+   → dev-browser 발견
 
-2. devtools-mcp-testing 스킬 로드
+2. dev-browser 스킬 로드
    → SKILL.md 로드
 
 3. Core Testing Workflow (Phase 1-5) 실행
@@ -314,7 +314,7 @@ IBK_Project/
    → 7항목 모두 통과 시 "작업 완료"
 ```
 
-**상세 가이드**: `.claude/skills/devtools-mcp-testing/SKILL.md`
+**상세 가이드**: `.claude/skills/dev-browser/SKILL.md`
 - `references/devtools-mcp-workflow.md`: 19개 메소드 상세 레퍼런스
 - `references/troubleshooting.md`: 5가지 이슈별 해결책
 
@@ -322,19 +322,19 @@ IBK_Project/
 - 수정 후 즉시 테스트 수행
 - **백엔드**: `curl` 도구만 사용 (또는 단독 테스트 필요 시만 사용)
 - **프론트엔드**: Chrome DevTools MCP만 사용 (권장) - **필수 검증**
-- **Chrome DevTools MCP 규칙** (devtools-mcp-testing 스킬에서 상세히 다룸):
+- **Chrome DevTools MCP 규칙** (dev-browser 스킬에서 상세히 다룸):
   - ✅ **클릭, 텍스트 입력, 그외 등 UI와 상호작용을 하기 전에 반드시 html,xpath를 확인하는 등 실제 상호작용할 UI 정보를 알아낸 다음 상호작용 시도**
   - ✅ 타임아웃 값: **최소 5초 이상** 설정 (최대 100초까지 확대 가능)
-  - ✅ **MCP 오류 대응 규칙** (devtools-mcp-testing 스킬 참조):
+  - ✅ **MCP 오류 대응 규칙** (dev-browser 스킬 참조):
     - 타임아웃 오류 반복 시: 타임아웃값을 100초 이상의 최대값으로 증대
     - xpath/html을 재확인하여 올바른 선택자 검증
     - 그래도 실패하면 evaluate_script()로 JavaScript 직접 실행
     - 마지막 수단: close_page() → new_page()로 브라우저 재시작
-    - 자세한 가이드: devtools-mcp-testing 스킬 → troubleshooting.md
+    - 자세한 가이드: dev-browser 스킬 → troubleshooting.md
   - ✅ 프론트엔드 테스트 우선: curl은 백엔드 단독 검증 시만 사용
   - ✅ 모든 API 기능: DevTools MCP로 검증 (클릭, 입력, 렌더링, API 호출 추적)
   - ✅ 스크린샷 기반 비교: UI/UX 검증 시 스크린샷 수집 **필수**
-- 문제 발견 시 상세 브리핑 후 근본 원인 파악 (devtools-mcp-testing 스킬 Phase 4 참조)
+- 문제 발견 시 상세 브리핑 후 근본 원인 파악 (dev-browser 스킬 Phase 4 참조)
 
 ### 3. 데이터 진실성
 - 실제 데이터만 사용 (Virtual, Mock, Fake 금지)
@@ -384,7 +384,7 @@ IBK_Project/
 
 **Rule 3**: 작업 완료 주장 전 반드시 실제 검증 수행 (증거 필수)
 - 테스트 결과, 빌드 성공, UI 스크린샷, 버그 재현 등 증거 포함
-- 프론트엔드: devtools-mcp-testing 스킬로 검증 필수
+- 프론트엔드: dev-browser 스킬로 검증 필수
 
 ---
 
@@ -396,43 +396,43 @@ using-superpowers → brainstorming → writing-plans
 → requesting-code-review → verification-before-completion
 ```
 
-**새 기능 개발 (프론트엔드) ⭐ MUST-USE devtools-mcp-testing**:
+**새 기능 개발 (프론트엔드) ⭐ MUST-USE dev-browser**:
 ```
 using-superpowers → brainstorming → writing-plans
-→ 🔴 devtools-mcp-testing (필수!) - Phase 1-5 워크플로우
+→ 🔴 dev-browser (필수!) - Phase 1-5 워크플로우
 → requesting-code-review → verification-before-completion
 ```
 
 **버그 수정 (3+ 독립적)**:
 ```
 dispatching-parallel-agents (각 버그마다 에이전트)
-→ systematic-debugging 또는 devtools-mcp-testing
+→ systematic-debugging 또는 dev-browser
 → verification-before-completion (모든 버그 확인)
 ```
 
 **버그 수정 (의존성 있는)**:
 ```
 subagent-driven-development (단계별 순차)
-→ systematic-debugging + devtools-mcp-testing
+→ systematic-debugging + dev-browser
 → verification-before-completion
 ```
 
-**🔴 핵심: 프론트엔드 기능 = devtools-mcp-testing 필수**
+**🔴 핵심: 프론트엔드 기능 = dev-browser 필수**
 
-프론트엔드/UI 기능이 조금이라도 포함되면 반드시 `devtools-mcp-testing` 스킬을 사용하세요:
+프론트엔드/UI 기능이 조금이라도 포함되면 반드시 `dev-browser` 스킬을 사용하세요:
 - ✅ Phase 1-5 워크플로우
 - ✅ 7항목 Verification Checklist
 - ✅ 4가지 에러 처리 시나리오
 - ✅ 5가지 이슈별 트러블슈팅
 
-**스킬 위치**: `.claude/skills/devtools-mcp-testing/SKILL.md`
+**스킬 위치**: `.claude/skills/dev-browser/SKILL.md`
 
 ---
 
-## 🎯 **devtools-mcp-testing 스킬** (프론트엔드 필수)
+## 🎯 **dev-browser 스킬** (프론트엔드 필수)
 
 ### 📍 스킬 위치
-`.claude/skills/devtools-mcp-testing/SKILL.md`
+`.claude/skills/dev-browser/SKILL.md`
 
 ### 📋 스킬 구성
 1. **SKILL.md** - 핵심 가이드 (217줄)
@@ -454,7 +454,7 @@ subagent-driven-development (단계별 순차)
 
 프론트엔드/UI 기능이 포함된 모든 작업:
 ```
-✅ 반드시 devtools-mcp-testing 스킬 사용
+✅ 반드시 dev-browser 스킬 사용
 ✅ Phase 1-5 워크플로우 실행
 ✅ 7항목 Verification Checklist 모두 통과
 ✅ 오류 없을 때까지 반복 테스트
